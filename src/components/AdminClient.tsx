@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { summarizeFood } from "@/lib/food";
 
 type RsvpRow = {
@@ -27,13 +27,19 @@ type Props = {
   adminConfigured: boolean;
 };
 
+function rowKey(id: number | string): string {
+  return String(id);
+}
+
 export function AdminClient({ adminConfigured }: Props) {
   const [authed, setAuthed] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<RsvpRow[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [emailing, setEmailing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -44,11 +50,22 @@ export function AdminClient({ adminConfigured }: Props) {
       if (response.status === 401) {
         setAuthed(false);
         setRows([]);
+        setSelected(new Set());
         return;
       }
       const payload = (await response.json()) as { rows?: RsvpRow[] };
       setAuthed(true);
-      setRows(payload.rows ?? []);
+      const nextRows = payload.rows ?? [];
+      setRows(nextRows);
+      setSelected((prev) => {
+        if (prev.size === 0) return prev;
+        const valid = new Set(nextRows.map((row) => rowKey(row.id)));
+        const kept = new Set<string>();
+        for (const id of prev) {
+          if (valid.has(id)) kept.add(id);
+        }
+        return kept;
+      });
     } finally {
       setLoading(false);
     }
@@ -78,6 +95,34 @@ export function AdminClient({ adminConfigured }: Props) {
     return () => window.removeEventListener("pagehide", signOutOnLeave);
   }, [authed]);
 
+  const allSelected =
+    rows.length > 0 && rows.every((row) => selected.has(rowKey(row.id)));
+  const selectedCount = useMemo(() => {
+    let count = 0;
+    for (const row of rows) {
+      if (selected.has(rowKey(row.id))) count += 1;
+    }
+    return count;
+  }, [rows, selected]);
+
+  function toggleAll(checked: boolean) {
+    if (!checked) {
+      setSelected(new Set());
+      return;
+    }
+    setSelected(new Set(rows.map((row) => rowKey(row.id))));
+  }
+
+  function toggleRow(id: number | string, checked: boolean) {
+    const key = rowKey(id);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
+
   async function onLogin(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -100,6 +145,7 @@ export function AdminClient({ adminConfigured }: Props) {
     await fetch("/api/admin/logout", { method: "POST" });
     setAuthed(false);
     setRows([]);
+    setSelected(new Set());
   }
 
   async function goHome() {
@@ -126,8 +172,54 @@ export function AdminClient({ adminConfigured }: Props) {
         return;
       }
       setRows([]);
+      setSelected(new Set());
     } finally {
       setClearing(false);
+    }
+  }
+
+  async function onDeleteSelected() {
+    const ids = rows
+      .filter((row) => selected.has(rowKey(row.id)))
+      .map((row) => Number(row.id))
+      .filter((id) => Number.isInteger(id) && id > 0);
+    if (ids.length === 0) {
+      setError("Select at least one RSVP to delete.");
+      return;
+    }
+    const label =
+      ids.length === 1
+        ? "Delete the selected RSVP? This cannot be undone."
+        : `Delete ${ids.length} selected RSVPs? This cannot be undone.`;
+    if (!window.confirm(label)) {
+      return;
+    }
+    setDeleting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/admin/rsvps", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const payload = (await response.json()) as {
+        error?: string;
+        deleted?: number;
+      };
+      if (!response.ok) {
+        setError(payload.error || "Could not delete selected RSVPs.");
+        return;
+      }
+      setSelected(new Set());
+      await loadRows();
+      setNotice(
+        payload.deleted === 1
+          ? "Deleted 1 RSVP."
+          : `Deleted ${payload.deleted ?? ids.length} RSVPs.`,
+      );
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -215,6 +307,7 @@ export function AdminClient({ adminConfigured }: Props) {
           <h1>Winter Holiday RSVPs</h1>
           <p>
             {rows.length} responses · {totalGuests} guests
+            {selectedCount > 0 ? ` · ${selectedCount} selected` : ""}
           </p>
         </div>
         <div className="admin-actions">
@@ -231,6 +324,20 @@ export function AdminClient({ adminConfigured }: Props) {
             disabled={emailing}
           >
             {emailing ? "Emailing…" : "Email CSV"}
+          </button>
+          <button
+            type="button"
+            className="ghost-btn"
+            onClick={onDeleteSelected}
+            disabled={deleting || selectedCount === 0}
+          >
+            {deleting
+              ? "Deleting…"
+              : selectedCount === 0
+                ? "Delete selected"
+                : selectedCount === 1
+                  ? "Delete selected"
+                  : `Delete selected (${selectedCount})`}
           </button>
           <button
             type="button"
@@ -263,6 +370,15 @@ export function AdminClient({ adminConfigured }: Props) {
         <table>
           <thead>
             <tr>
+              <th className="select-col">
+                <input
+                  type="checkbox"
+                  aria-label="Select all RSVPs"
+                  checked={allSelected}
+                  disabled={rows.length === 0}
+                  onChange={(e) => toggleAll(e.target.checked)}
+                />
+              </th>
               <th>Full name</th>
               <th>Full address</th>
               <th>Email</th>
@@ -283,32 +399,44 @@ export function AdminClient({ adminConfigured }: Props) {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={15}>No RSVPs yet.</td>
+                <td colSpan={16}>No RSVPs yet.</td>
               </tr>
             ) : (
-              rows.map((row) => (
-                <tr key={String(row.id)}>
-                  <td>{row.resident_name}</td>
-                  <td>{row.address_unit}</td>
-                  <td>{row.email || "—"}</td>
-                  <td>{row.phone || "—"}</td>
-                  <td>{row.adults}</td>
-                  <td>{row.children}</td>
-                  <td>{row.staying_for_movie ? "Yes" : "No"}</td>
-                  <td>{summarizeFood(row)}</td>
-                  <td>{row.meal_indian}</td>
-                  <td>{row.meal_quesadilla}</td>
-                  <td>{row.meal_hot_dog}</td>
-                  <td>{row.treat_count}</td>
-                  <td>{row.beverage_count}</td>
-                  <td>{row.notes || "—"}</td>
-                  <td>
-                    {new Date(row.created_at).toLocaleString("en-US", {
-                      timeZone: "America/Chicago",
-                    })}
-                  </td>
-                </tr>
-              ))
+              rows.map((row) => {
+                const key = rowKey(row.id);
+                const isChecked = selected.has(key);
+                return (
+                  <tr key={key} className={isChecked ? "row-selected" : undefined}>
+                    <td className="select-col">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${row.resident_name}`}
+                        checked={isChecked}
+                        onChange={(e) => toggleRow(row.id, e.target.checked)}
+                      />
+                    </td>
+                    <td>{row.resident_name}</td>
+                    <td>{row.address_unit}</td>
+                    <td>{row.email || "—"}</td>
+                    <td>{row.phone || "—"}</td>
+                    <td>{row.adults}</td>
+                    <td>{row.children}</td>
+                    <td>{row.staying_for_movie ? "Yes" : "No"}</td>
+                    <td>{summarizeFood(row)}</td>
+                    <td>{row.meal_indian}</td>
+                    <td>{row.meal_quesadilla}</td>
+                    <td>{row.meal_hot_dog}</td>
+                    <td>{row.treat_count}</td>
+                    <td>{row.beverage_count}</td>
+                    <td>{row.notes || "—"}</td>
+                    <td>
+                      {new Date(row.created_at).toLocaleString("en-US", {
+                        timeZone: "America/Chicago",
+                      })}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
