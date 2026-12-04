@@ -13,18 +13,7 @@ export default function HomePage() {
       <Snowfall />
 
       <section className="hero">
-        <div className="hero-media" aria-hidden="true">
-          <Image
-            src="/spiritas-winter-holiday-flyer.jpg"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="hero-image"
-          />
-          <div className="hero-veil" />
-        </div>
-
+        <div className="hero-glow" aria-hidden="true" />
         <div className="hero-copy">
           <p className="brand">Spiritas Ranch</p>
           <h1>Winter Holiday Night</h1>

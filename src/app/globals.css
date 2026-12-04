@@ -77,36 +77,30 @@ a {
   display: grid;
   align-items: end;
   isolation: isolate;
+  overflow: hidden;
 }
 
-.hero-media {
+.hero-glow {
   position: absolute;
-  inset: 0;
+  inset: -10% -5% auto;
+  height: 70%;
   z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgba(240, 215, 138, 0.2), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 18% 35%, rgba(88, 140, 220, 0.22), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 88% 25%, rgba(255, 217, 163, 0.14), transparent 70%);
+  animation: glowPulse 10s ease-in-out infinite alternate;
 }
 
-.hero-image {
-  object-fit: cover;
-  object-position: center top;
-  transform: scale(1.02);
-  animation: heroDrift 18s ease-in-out infinite alternate;
-}
-
-@keyframes heroDrift {
+@keyframes glowPulse {
   from {
-    transform: scale(1.02) translate3d(0, 0, 0);
+    opacity: 0.85;
+    transform: scale(1);
   }
   to {
-    transform: scale(1.06) translate3d(0, -1.5%, 0);
+    opacity: 1;
+    transform: scale(1.04);
   }
-}
-
-.hero-veil {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(4, 12, 28, 0.15) 0%, rgba(4, 12, 28, 0.28) 35%, rgba(4, 12, 28, 0.88) 78%, rgba(4, 12, 28, 0.96) 100%),
-    linear-gradient(90deg, rgba(4, 12, 28, 0.55), transparent 45%);
 }
 
 .hero-copy {
