@@ -16,8 +16,8 @@ type FormState = {
   phone: string;
   adults: string;
   children: string;
-  stayingForMovie: "yes" | "no";
-  foodMode: "preset" | "manual";
+  stayingForMovie: "yes" | "no" | "";
+  foodMode: "preset" | "manual" | "";
   foodPack: FoodPack | "";
   mealIndian: string;
   mealQuesadilla: string;
@@ -60,9 +60,9 @@ const initial: FormState = {
   phone: "",
   adults: "1",
   children: "0",
-  stayingForMovie: "yes",
-  foodMode: "preset",
-  foodPack: "A",
+  stayingForMovie: "",
+  foodMode: "",
+  foodPack: "",
   mealIndian: "0",
   mealQuesadilla: "0",
   mealHotDog: "0",
@@ -71,13 +71,6 @@ const initial: FormState = {
   notes: "",
   website: "",
 };
-
-function firstAvailablePack(
-  packs: PackAvailability[] | undefined,
-): FoodPack | "" {
-  const open = packs?.find((p) => p.available);
-  return open?.pack ?? "";
-}
 
 /** Digits only — no decimals, signs, or exponents. */
 function wholeNumberInput(raw: string): string {
@@ -132,11 +125,11 @@ export function RsvpForm() {
       const snapshot = (await response.json()) as InventorySnapshot;
       setInventory(snapshot);
       setForm((prev) => {
-        if (prev.foodMode !== "preset") return prev;
+        if (prev.foodMode !== "preset" || prev.foodPack === "") return prev;
         const current = snapshot.packs.find((p) => p.pack === prev.foodPack);
         if (current?.available) return prev;
-        const next = firstAvailablePack(snapshot.packs);
-        return { ...prev, foodPack: next };
+        // Clear sold-out choice so the guest picks again — never auto-select.
+        return { ...prev, foodPack: "" };
       });
     } catch {
       // Keep last known inventory on network blips.
@@ -214,6 +207,14 @@ export function RsvpForm() {
       setError("Please enter a 10-digit phone number.");
       return;
     }
+    if (form.stayingForMovie !== "yes" && form.stayingForMovie !== "no") {
+      setError("Please choose whether you are staying for the movie.");
+      return;
+    }
+    if (form.foodMode !== "preset" && form.foodMode !== "manual") {
+      setError("Please choose a preset pack or manual food selection.");
+      return;
+    }
     if (manualOverLimit) {
       setError(
         "Manual selection allows max 2 meals, 1 treat, and 1 drink per family.",
@@ -222,7 +223,9 @@ export function RsvpForm() {
     }
     if (form.foodMode === "preset" && form.foodPack === "") {
       setError(
-        `All preset packs are fully booked. ${BUY_AT_EVENT_NOTE} You can also try manual selection if loose coupons remain.`,
+        allPacksOut
+          ? `All preset packs are fully booked. ${BUY_AT_EVENT_NOTE} You can also try manual selection if loose coupons remain.`
+          : "Please select a food pack (A, B, C, or D).",
       );
       return;
     }
@@ -474,7 +477,13 @@ export function RsvpForm() {
               value="preset"
               checked={form.foodMode === "preset"}
               disabled={allPacksOut}
-              onChange={() => update("foodMode", "preset")}
+              onChange={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  foodMode: "preset",
+                  foodPack: "",
+                }))
+              }
             />
             <span>Preset combo pack</span>
           </label>
@@ -485,7 +494,13 @@ export function RsvpForm() {
               value="manual"
               checked={form.foodMode === "manual"}
               disabled={manualBlocked}
-              onChange={() => update("foodMode", "manual")}
+              onChange={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  foodMode: "manual",
+                  foodPack: "",
+                }))
+              }
             />
             <span>
               Manual selection
@@ -729,6 +744,9 @@ export function RsvpForm() {
         type="submit"
         disabled={
           submitting ||
+          form.stayingForMovie === "" ||
+          form.foodMode === "" ||
+          (form.foodMode === "preset" && form.foodPack === "") ||
           manualOverLimit ||
           presetBlocked ||
           (form.foodMode === "manual" && manualBlocked)
