@@ -1,0 +1,180 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+
+type RsvpRow = {
+  id: number | string;
+  resident_name: string;
+  address_unit: string;
+  email: string | null;
+  phone: string | null;
+  adults: number;
+  children: number;
+  staying_for_movie: boolean;
+  notes: string | null;
+  created_at: string;
+};
+
+type Props = {
+  sampleMode: boolean;
+  mockPassword: string;
+};
+
+export function AdminClient({ sampleMode, mockPassword }: Props) {
+  const [authed, setAuthed] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [rows, setRows] = useState<RsvpRow[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const loadRows = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/admin/rsvps");
+      if (response.status === 401) {
+        setAuthed(false);
+        setRows([]);
+        return;
+      }
+      const payload = (await response.json()) as { rows?: RsvpRow[] };
+      setAuthed(true);
+      setRows(payload.rows ?? []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRows();
+  }, [loadRows]);
+
+  async function onLogin(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    const response = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    if (!response.ok) {
+      const payload = (await response.json()) as { error?: string };
+      setError(payload.error || "Login failed.");
+      return;
+    }
+    setPassword("");
+    setAuthed(true);
+    await loadRows();
+  }
+
+  async function onLogout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    setAuthed(false);
+    setRows([]);
+  }
+
+  if (!authed) {
+    return (
+      <div className="admin-shell">
+        <form className="admin-login" onSubmit={onLogin}>
+          <h1>RSVP admin</h1>
+          <p>Enter the shared password to view responses and download CSV.</p>
+          {sampleMode ? (
+            <p className="sample-banner">
+              Sample-data mode: local mock password is{" "}
+              <code>{mockPassword}</code>
+            </p>
+          ) : null}
+          <label htmlFor="adminPassword">Password</label>
+          <input
+            id="adminPassword"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          {error ? (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button type="submit" className="submit-btn">
+            Unlock
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  const totalGuests = rows.reduce(
+    (sum, row) => sum + Number(row.adults) + Number(row.children),
+    0,
+  );
+
+  return (
+    <div className="admin-shell">
+      <header className="admin-header">
+        <div>
+          <h1>Winter Holiday RSVPs</h1>
+          <p>
+            {rows.length} responses · {totalGuests} guests
+            {sampleMode ? " · sample-data mode" : ""}
+          </p>
+        </div>
+        <div className="admin-actions">
+          <a className="submit-btn" href="/api/admin/csv">
+            Download CSV
+          </a>
+          <button type="button" className="ghost-btn" onClick={onLogout}>
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      {loading ? <p className="hint">Loading…</p> : null}
+
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Address</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Adults</th>
+              <th>Children</th>
+              <th>Movie</th>
+              <th>Notes</th>
+              <th>Submitted</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={9}>No RSVPs yet.</td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr key={String(row.id)}>
+                  <td>{row.resident_name}</td>
+                  <td>{row.address_unit}</td>
+                  <td>{row.email || "—"}</td>
+                  <td>{row.phone || "—"}</td>
+                  <td>{row.adults}</td>
+                  <td>{row.children}</td>
+                  <td>{row.staying_for_movie ? "Yes" : "No"}</td>
+                  <td>{row.notes || "—"}</td>
+                  <td>
+                    {new Date(row.created_at).toLocaleString("en-US", {
+                      timeZone: "America/Chicago",
+                    })}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

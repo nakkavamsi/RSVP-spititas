@@ -1,0 +1,143 @@
+export type RsvpRow = {
+  id: number | string;
+  resident_name: string;
+  address_unit: string;
+  email: string | null;
+  phone: string | null;
+  adults: number;
+  children: number;
+  staying_for_movie: boolean;
+  notes: string | null;
+  created_at: string | Date;
+};
+
+export type RsvpInput = {
+  residentName: string;
+  addressUnit: string;
+  email: string;
+  phone: string;
+  adults: number;
+  children: number;
+  stayingForMovie: boolean;
+  notes: string;
+  website?: string;
+};
+
+export function normalizeRsvpInput(raw: unknown):
+  | { ok: true; data: RsvpInput }
+  | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, error: "Invalid request." };
+  }
+  const body = raw as Record<string, unknown>;
+
+  const residentName = String(body.residentName ?? "").trim();
+  const addressUnit = String(body.addressUnit ?? "").trim();
+  const email = String(body.email ?? "").trim();
+  const phone = String(body.phone ?? "").trim();
+  const notes = String(body.notes ?? "").trim();
+  const website = String(body.website ?? "").trim();
+  const adults = Number(body.adults);
+  const children = Number(body.children);
+  const stayingForMovie =
+    body.stayingForMovie === true ||
+    body.stayingForMovie === "yes" ||
+    body.stayingForMovie === "true";
+
+  if (website !== "") {
+    return { ok: false, error: "Unable to submit right now." };
+  }
+  if (residentName.length < 2 || residentName.length > 120) {
+    return { ok: false, error: "Please enter your full name." };
+  }
+  if (addressUnit.length < 2 || addressUnit.length > 200) {
+    return { ok: false, error: "Please enter your address or unit." };
+  }
+  if (!email && !phone) {
+    return { ok: false, error: "Please provide an email or phone number." };
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: "Please enter a valid email address." };
+  }
+  if (phone && !/^[\d\s()+.-]{7,30}$/.test(phone)) {
+    return { ok: false, error: "Please enter a valid phone number." };
+  }
+  if (!Number.isInteger(adults) || adults < 0 || adults > 50) {
+    return { ok: false, error: "Adults must be a whole number from 0 to 50." };
+  }
+  if (!Number.isInteger(children) || children < 0 || children > 50) {
+    return {
+      ok: false,
+      error: "Children must be a whole number from 0 to 50.",
+    };
+  }
+  if (adults + children < 1) {
+    return { ok: false, error: "Please include at least one guest." };
+  }
+  if (notes.length > 1000) {
+    return { ok: false, error: "Notes must be under 1000 characters." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      residentName,
+      addressUnit,
+      email,
+      phone,
+      adults,
+      children,
+      stayingForMovie,
+      notes,
+    },
+  };
+}
+
+export function toCsv(rows: RsvpRow[]): string {
+  const headers = [
+    "id",
+    "resident_name",
+    "address_unit",
+    "email",
+    "phone",
+    "adults",
+    "children",
+    "staying_for_movie",
+    "notes",
+    "created_at",
+  ];
+  const escape = (value: unknown) => {
+    const text =
+      value === null || value === undefined
+        ? ""
+        : value instanceof Date
+          ? value.toISOString()
+          : String(value);
+    if (/[",\n\r]/.test(text)) {
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+    return text;
+  };
+  const lines = [headers.join(",")];
+  for (const row of rows) {
+    lines.push(
+      [
+        row.id,
+        row.resident_name,
+        row.address_unit,
+        row.email ?? "",
+        row.phone ?? "",
+        row.adults,
+        row.children,
+        row.staying_for_movie ? "yes" : "no",
+        row.notes ?? "",
+        row.created_at instanceof Date
+          ? row.created_at.toISOString()
+          : row.created_at,
+      ]
+        .map(escape)
+        .join(","),
+    );
+  }
+  return `${lines.join("\n")}\n`;
+}
