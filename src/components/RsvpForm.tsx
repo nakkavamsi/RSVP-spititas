@@ -67,7 +67,7 @@ const initial: FormState = {
   adults: "1",
   children: "0",
   stayingForMovie: "",
-  foodMode: "",
+  foodMode: "preset",
   foodPack: "",
   mealIndian: "0",
   mealQuesadilla: "0",
