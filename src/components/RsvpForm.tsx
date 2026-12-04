@@ -169,6 +169,10 @@ export function RsvpForm() {
       );
       return;
     }
+    if (!/^\d{10}$/.test(form.phone)) {
+      setError("Please enter a 10-digit phone number.");
+      return;
+    }
     if (manualOverLimit) {
       setError(
         "Manual selection allows max 2 meals, 1 treat, and 1 drink per family.",
@@ -303,17 +307,24 @@ export function RsvpForm() {
             id="phone"
             name="phone"
             type="tel"
+            inputMode="numeric"
             autoComplete="tel"
             required
             aria-required="true"
+            maxLength={10}
+            pattern="[0-9]{10}"
+            placeholder="10-digit number"
+            title="Enter exactly 10 digits"
             value={form.phone}
-            onChange={(e) => update("phone", e.target.value)}
+            onChange={(e) =>
+              update("phone", e.target.value.replace(/\D/g, "").slice(0, 10))
+            }
           />
         </div>
       </div>
       <p className="hint">
-        Full name (first and last), full address, email, and phone are all
-        required.
+        Full name (first and last), full address, email, and a 10-digit phone
+        are all required.
       </p>
 
       <div className="field-grid">

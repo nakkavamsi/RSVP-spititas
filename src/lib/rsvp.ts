@@ -48,7 +48,7 @@ export function normalizeRsvpInput(raw: unknown):
   const residentName = String(body.residentName ?? "").trim();
   const addressUnit = String(body.addressUnit ?? "").trim();
   const email = String(body.email ?? "").trim();
-  const phone = String(body.phone ?? "").trim();
+  const phoneDigits = String(body.phone ?? "").replace(/\D/g, "");
   const notes = String(body.notes ?? "").trim();
   const website = String(body.website ?? "").trim();
   const adults = Number(body.adults);
@@ -93,15 +93,16 @@ export function normalizeRsvpInput(raw: unknown):
   if (!email) {
     return { ok: false, error: "Please provide an email address." };
   }
-  if (!phone) {
-    return { ok: false, error: "Please provide a phone number." };
-  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, error: "Please enter a valid email address." };
   }
-  if (!/^[\d\s()+.-]{7,30}$/.test(phone)) {
-    return { ok: false, error: "Please enter a valid phone number." };
+  if (!/^\d{10}$/.test(phoneDigits)) {
+    return {
+      ok: false,
+      error: "Please enter a 10-digit phone number.",
+    };
   }
+  const phone = phoneDigits;
   if (!Number.isInteger(adults) || adults < 0 || adults > 50) {
     return { ok: false, error: "Adults must be a whole number from 0 to 50." };
   }
