@@ -417,6 +417,11 @@ legend {
   font-weight: 600;
 }
 
+.req {
+  color: var(--gold, #f0d78a);
+  font-weight: 700;
+}
+
 input,
 textarea {
   width: 100%;
