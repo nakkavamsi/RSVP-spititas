@@ -2,14 +2,14 @@ import type { FoodPack } from "@/lib/food";
 
 /** Proposed Holiday Food Packages from the coupon distribution plan. */
 export const PACK_LIMITS: Record<FoodPack, number> = {
-  A: 150,
-  B: 50,
-  C: 150,
-  D: 50,
+  A: 120,
+  B: 40,
+  C: 120,
+  D: 40,
 };
 
 /** Total household food packages across preset + manual. */
-export const TOTAL_PACKAGE_LIMIT = 400;
+export const TOTAL_PACKAGE_LIMIT = 320;
 
 /**
  * Loose coupons after initial package preparation (manual / larger-family pool).
