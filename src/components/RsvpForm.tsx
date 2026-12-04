@@ -391,7 +391,7 @@ export function RsvpForm() {
       </fieldset>
 
       <div className="field">
-        <label htmlFor="notes">Notes (dietary or other)</label>
+        <label htmlFor="notes">Notes/comments</label>
         <textarea
           id="notes"
           name="notes"
