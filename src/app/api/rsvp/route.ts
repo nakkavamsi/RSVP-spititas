@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { clientIp } from "@/lib/client-ip";
 import { sql } from "@/lib/db";
+import {
+  isSelectionAvailable,
+  loadInventoryUsage,
+} from "@/lib/inventory";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { normalizeRsvpInput } from "@/lib/rsvp";
 
@@ -42,6 +46,20 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
   try {
+    const usage = await loadInventoryUsage();
+    const stock = isSelectionAvailable(usage, {
+      foodMode: data.foodMode,
+      foodPack: data.foodPack,
+      mealIndian: data.mealIndian,
+      mealQuesadilla: data.mealQuesadilla,
+      mealHotDog: data.mealHotDog,
+      treatCount: data.treatCount,
+      beverageCount: data.beverageCount,
+    });
+    if (!stock.ok) {
+      return NextResponse.json({ error: stock.error }, { status: 409 });
+    }
+
     const rows = await sql<{ id: number | string }>(
       `insert into rsvps (
         resident_name, address_unit, email, phone, adults, children,

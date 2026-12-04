@@ -324,6 +324,35 @@ a {
   overflow-wrap: anywhere;
 }
 
+.pack-stock {
+  grid-column: 2;
+  margin-top: 0.15rem;
+  color: var(--gold-bright);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pack-option.pack-sold-out {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.pack-option.pack-sold-out .pack-stock {
+  color: var(--danger);
+  text-transform: uppercase;
+}
+
+.choice-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.food-stock {
+  margin: -0.35rem 0 0.85rem;
+}
+
 .field.accent-indian,
 .field.accent-quesadilla,
 .field.accent-hotdog,

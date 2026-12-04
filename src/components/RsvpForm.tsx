@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { FOOD_PACKS, type FoodPack } from "@/lib/food";
+import { PACK_LIMITS, TOTAL_PACKAGE_LIMIT } from "@/lib/inventory-limits";
 
 type FormState = {
   residentName: string;
@@ -20,6 +21,27 @@ type FormState = {
   beverageCount: string;
   notes: string;
   website: string;
+};
+
+type PackAvailability = {
+  pack: FoodPack;
+  limit: number;
+  used: number;
+  remaining: number;
+  available: boolean;
+};
+
+type InventorySnapshot = {
+  totalPackages: number;
+  totalRemaining: number;
+  packs: PackAvailability[];
+  itemsRemaining: {
+    mealIndian: number;
+    mealQuesadilla: number;
+    mealHotDog: number;
+    treatCount: number;
+    beverageCount: number;
+  };
 };
 
 const initial: FormState = {
@@ -41,15 +63,61 @@ const initial: FormState = {
   website: "",
 };
 
+function firstAvailablePack(
+  packs: PackAvailability[] | undefined,
+): FoodPack | "" {
+  const open = packs?.find((p) => p.available);
+  return open?.pack ?? "";
+}
+
 export function RsvpForm() {
   const [form, setForm] = useState<FormState>(initial);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [inventory, setInventory] = useState<InventorySnapshot | null>(null);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
+
+  async function refreshInventory() {
+    try {
+      const response = await fetch("/api/food-availability", {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const snapshot = (await response.json()) as InventorySnapshot;
+      setInventory(snapshot);
+      setForm((prev) => {
+        if (prev.foodMode !== "preset") return prev;
+        const current = snapshot.packs.find((p) => p.pack === prev.foodPack);
+        if (current?.available) return prev;
+        const next = firstAvailablePack(snapshot.packs);
+        return { ...prev, foodPack: next };
+      });
+    } catch {
+      // Keep last known inventory on network blips.
+    }
+  }
+
+  useEffect(() => {
+    void refreshInventory();
+  }, []);
+
+  const packStatus = useMemo(() => {
+    const map = new Map<FoodPack, PackAvailability>();
+    for (const pack of inventory?.packs ?? []) {
+      map.set(pack.pack, pack);
+    }
+    return map;
+  }, [inventory]);
+
+  const allPacksOut =
+    inventory !== null && inventory.packs.every((pack) => !pack.available);
+  const totalOut =
+    inventory !== null && inventory.totalRemaining <= 0;
+  const manualBlocked = totalOut;
 
   const manualMeals = useMemo(() => {
     return (
@@ -67,6 +135,10 @@ export function RsvpForm() {
   const manualOverLimit =
     form.foodMode === "manual" && (mealsOver || treatsOver || drinksOver);
 
+  const presetBlocked =
+    form.foodMode === "preset" &&
+    (form.foodPack === "" || packStatus.get(form.foodPack as FoodPack)?.available === false);
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -74,6 +146,14 @@ export function RsvpForm() {
       setError(
         "Manual selection allows max 2 meals, 1 treat, and 1 drink per family.",
       );
+      return;
+    }
+    if (form.foodMode === "preset" && form.foodPack === "") {
+      setError("All preset packs are out of order. Try manual selection or check back later.");
+      return;
+    }
+    if (manualBlocked && form.foodMode === "manual") {
+      setError("Food coupons are out of order — the family package limit is reached.");
       return;
     }
     setSubmitting(true);
@@ -96,10 +176,12 @@ export function RsvpForm() {
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) {
         setError(payload.error || "Something went wrong. Please try again.");
+        await refreshInventory();
         return;
       }
       setDone(true);
       setForm(initial);
+      await refreshInventory();
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -257,29 +339,48 @@ export function RsvpForm() {
         <legend>Family food coupons</legend>
         <p className="hint food-hint">
           One choice per household: a preset pack, or build your own within
-          limits (max 2 meals, 1 treat, 1 drink).
+          limits (max 2 meals, 1 treat, 1 drink). Package caps follow the
+          neighborhood plan (A {PACK_LIMITS.A}, B {PACK_LIMITS.B}, C{" "}
+          {PACK_LIMITS.C}, D {PACK_LIMITS.D}; {TOTAL_PACKAGE_LIMIT} families
+          total).
         </p>
+        {inventory ? (
+          <p className="hint food-stock" role="status">
+            {inventory.totalRemaining} of {TOTAL_PACKAGE_LIMIT} family packages
+            still available.
+          </p>
+        ) : null}
+        {totalOut ? (
+          <p className="form-error" role="alert">
+            Food coupons are out of order — the family package limit is reached.
+          </p>
+        ) : null}
 
         <div className="choice-row mode-row">
-          <label className="choice">
+          <label className={`choice ${allPacksOut ? "choice-disabled" : ""}`}>
             <input
               type="radio"
               name="foodMode"
               value="preset"
               checked={form.foodMode === "preset"}
+              disabled={allPacksOut}
               onChange={() => update("foodMode", "preset")}
             />
             <span>Preset combo pack</span>
           </label>
-          <label className="choice">
+          <label className={`choice ${manualBlocked ? "choice-disabled" : ""}`}>
             <input
               type="radio"
               name="foodMode"
               value="manual"
               checked={form.foodMode === "manual"}
+              disabled={manualBlocked}
               onChange={() => update("foodMode", "manual")}
             />
-            <span>Manual selection</span>
+            <span>
+              Manual selection
+              {manualBlocked ? " — out of order" : ""}
+            </span>
           </label>
         </div>
 
@@ -287,22 +388,32 @@ export function RsvpForm() {
           <div className="pack-grid" role="radiogroup" aria-label="Food packs">
             {(Object.keys(FOOD_PACKS) as FoodPack[]).map((pack) => {
               const info = FOOD_PACKS[pack];
+              const status = packStatus.get(pack);
+              const soldOut = status ? !status.available : false;
               return (
                 <label
                   key={pack}
                   className={`pack-option accent-${info.accent} ${
                     form.foodPack === pack ? "selected" : ""
-                  }`}
+                  } ${soldOut ? "pack-sold-out" : ""}`}
                 >
                   <input
                     type="radio"
                     name="foodPack"
                     value={pack}
                     checked={form.foodPack === pack}
+                    disabled={soldOut}
                     onChange={() => update("foodPack", pack)}
                   />
                   <span className="pack-label">{info.label}</span>
                   <span className="pack-detail">{info.detail}</span>
+                  <span className="pack-stock">
+                    {soldOut
+                      ? "Out of order"
+                      : status
+                        ? `${status.remaining} of ${status.limit} left`
+                        : `Limit ${PACK_LIMITS[pack]}`}
+                  </span>
                 </label>
               );
             })}
@@ -424,7 +535,12 @@ export function RsvpForm() {
       <button
         className="submit-btn"
         type="submit"
-        disabled={submitting || manualOverLimit}
+        disabled={
+          submitting ||
+          manualOverLimit ||
+          presetBlocked ||
+          (form.foodMode === "manual" && manualBlocked)
+        }
       >
         {submitting ? "Sending…" : "Send RSVP"}
       </button>
