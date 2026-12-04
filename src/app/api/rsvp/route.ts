@@ -1,10 +1,33 @@
 import { NextResponse } from "next/server";
+import { clientIp } from "@/lib/client-ip";
 import { sql } from "@/lib/db";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { normalizeRsvpInput } from "@/lib/rsvp";
 
 export const runtime = "nodejs";
 
+const RSVP_LIMIT = 8;
+const RSVP_WINDOW_MS = 60 * 60 * 1000;
+
 export async function POST(request: Request) {
+  const ip = clientIp(request);
+  const rate = await consumeRateLimit(
+    `rsvp-submit:${ip}`,
+    RSVP_LIMIT,
+    RSVP_WINDOW_MS,
+  );
+  if (!rate.ok) {
+    return NextResponse.json(
+      {
+        error: `Too many RSVP submissions from this network. Try again in ${rate.retryAfterSec} seconds.`,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSec) },
+      },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

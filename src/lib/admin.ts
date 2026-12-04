@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { sql } from "@/lib/db";
 
 const SESSION_COOKIE = "rsvp_admin_session";
+const SESSION_TTL_SEC = 60 * 60 * 12;
 
 function configuredPassword(): string | null {
   const value = process.env.RSVP_ADMIN_PASSWORD?.trim() ?? "";
@@ -13,10 +15,8 @@ export function isAdminConfigured(): boolean {
   return configuredPassword() !== null;
 }
 
-function sessionToken(password: string): string {
-  return createHash("sha256")
-    .update(`spiritas-rsvp-admin:${password}`)
-    .digest("hex");
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -32,21 +32,40 @@ export function verifyAdminPassword(candidate: string): boolean {
   return safeEqual(candidate, expected);
 }
 
-export function createAdminSessionValue(): string {
-  const password = configuredPassword();
-  if (password === null) {
+export async function createAdminSessionValue(): Promise<string> {
+  if (!isAdminConfigured()) {
     throw new Error("RSVP_ADMIN_PASSWORD is not configured.");
   }
-  return sessionToken(password);
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = hashToken(token);
+  const expiresAt = new Date(Date.now() + SESSION_TTL_SEC * 1000);
+  await sql(`delete from admin_sessions where expires_at <= now()`);
+  await sql(
+    `insert into admin_sessions (token_hash, expires_at) values ($1, $2)`,
+    [tokenHash, expiresAt.toISOString()],
+  );
+  return token;
+}
+
+export async function destroyAdminSession(token: string): Promise<void> {
+  if (token === "") return;
+  await sql(`delete from admin_sessions where token_hash = $1`, [
+    hashToken(token),
+  ]);
 }
 
 export async function isAdminAuthenticated(): Promise<boolean> {
-  const expectedPassword = configuredPassword();
-  if (expectedPassword === null) return false;
+  if (!isAdminConfigured()) return false;
   const jar = await cookies();
   const value = jar.get(SESSION_COOKIE)?.value ?? "";
   if (value === "") return false;
-  return safeEqual(value, sessionToken(expectedPassword));
+  const rows = await sql<{ token_hash: string }>(
+    `select token_hash from admin_sessions
+     where token_hash = $1 and expires_at > now()
+     limit 1`,
+    [hashToken(value)],
+  );
+  return rows.length > 0;
 }
 
-export { SESSION_COOKIE };
+export { SESSION_COOKIE, SESSION_TTL_SEC };
