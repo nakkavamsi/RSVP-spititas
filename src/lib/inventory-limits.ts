@@ -5,11 +5,11 @@ export const PACK_LIMITS: Record<FoodPack, number> = {
   A: 120,
   B: 40,
   C: 120,
-  D: 40,
+  D: 30,
 };
 
 /** Total household food packages across preset + manual. */
-export const TOTAL_PACKAGE_LIMIT = 320;
+export const TOTAL_PACKAGE_LIMIT = 310;
 
 /**
  * Loose coupons after initial package preparation (manual / larger-family pool).
@@ -27,9 +27,9 @@ export const LOOSE_ITEM_LIMITS = {
 export const ITEM_LIMITS = {
   mealIndian: 450,
   mealQuesadilla: 250,
-  mealHotDog: 100,
-  treatCount: 400,
-  beverageCount: 400,
+  mealHotDog: 80,
+  treatCount: 390,
+  beverageCount: 390,
 } as const;
 
 /** Shown whenever complimentary coupons are fully booked. */
