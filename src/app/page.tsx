@@ -24,8 +24,7 @@ export default function HomePage() {
           </p>
           <p className="support-note">
             Outdoor movie, kid games, hot chocolate, and food for neighbors.
-            The Polar Express movie starts at 6:00 PM — bring your own popcorn,
-            chairs, blankets, or anything else that keeps you comfortable.
+            The Polar Express movie starts at 6:00 PM.
           </p>
           <div className="cta-group">
             <a className="cta" href="#rsvp">
