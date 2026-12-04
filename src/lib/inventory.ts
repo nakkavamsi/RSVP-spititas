@@ -2,22 +2,33 @@ import { FOOD_PACKS, type FoodPack, type FoodSelection } from "@/lib/food";
 import { sql } from "@/lib/db";
 import {
   ITEM_LIMITS,
+  LOOSE_ITEM_LIMITS,
   PACK_LIMITS,
   TOTAL_PACKAGE_LIMIT,
 } from "@/lib/inventory-limits";
 
-export { ITEM_LIMITS, PACK_LIMITS, TOTAL_PACKAGE_LIMIT };
+export {
+  ITEM_LIMITS,
+  LOOSE_ITEM_LIMITS,
+  PACK_LIMITS,
+  TOTAL_PACKAGE_LIMIT,
+};
+
+export type ItemCounts = {
+  mealIndian: number;
+  mealQuesadilla: number;
+  mealHotDog: number;
+  treatCount: number;
+  beverageCount: number;
+};
 
 export type InventoryUsage = {
   totalPackages: number;
   packs: Record<FoodPack, number>;
-  items: {
-    mealIndian: number;
-    mealQuesadilla: number;
-    mealHotDog: number;
-    treatCount: number;
-    beverageCount: number;
-  };
+  /** All RSVPs (preset + manual) item totals. */
+  items: ItemCounts;
+  /** Manual-mode only — draws from the loose coupon pool. */
+  loose: ItemCounts;
 };
 
 export type PackAvailability = {
@@ -32,7 +43,9 @@ export type InventorySnapshot = {
   totalPackages: number;
   totalRemaining: number;
   packs: PackAvailability[];
-  itemsRemaining: InventoryUsage["items"];
+  itemsRemaining: ItemCounts;
+  looseRemaining: ItemCounts;
+  looseAvailable: boolean;
 };
 
 type UsageRow = {
@@ -46,6 +59,11 @@ type UsageRow = {
   meal_hot_dog: number | string;
   treat_count: number | string;
   beverage_count: number | string;
+  loose_meal_indian: number | string;
+  loose_meal_quesadilla: number | string;
+  loose_meal_hot_dog: number | string;
+  loose_treat_count: number | string;
+  loose_beverage_count: number | string;
 };
 
 function n(value: number | string | null | undefined): number {
@@ -64,7 +82,12 @@ export async function loadInventoryUsage(): Promise<InventoryUsage> {
        coalesce(sum(meal_quesadilla), 0)::int as meal_quesadilla,
        coalesce(sum(meal_hot_dog), 0)::int as meal_hot_dog,
        coalesce(sum(treat_count), 0)::int as treat_count,
-       coalesce(sum(beverage_count), 0)::int as beverage_count
+       coalesce(sum(beverage_count), 0)::int as beverage_count,
+       coalesce(sum(meal_indian) filter (where food_mode = 'manual'), 0)::int as loose_meal_indian,
+       coalesce(sum(meal_quesadilla) filter (where food_mode = 'manual'), 0)::int as loose_meal_quesadilla,
+       coalesce(sum(meal_hot_dog) filter (where food_mode = 'manual'), 0)::int as loose_meal_hot_dog,
+       coalesce(sum(treat_count) filter (where food_mode = 'manual'), 0)::int as loose_treat_count,
+       coalesce(sum(beverage_count) filter (where food_mode = 'manual'), 0)::int as loose_beverage_count
      from rsvps`,
   );
   const row = rows[0];
@@ -83,19 +106,17 @@ export async function loadInventoryUsage(): Promise<InventoryUsage> {
       treatCount: n(row?.treat_count),
       beverageCount: n(row?.beverage_count),
     },
+    loose: {
+      mealIndian: n(row?.loose_meal_indian),
+      mealQuesadilla: n(row?.loose_meal_quesadilla),
+      mealHotDog: n(row?.loose_meal_hot_dog),
+      treatCount: n(row?.loose_treat_count),
+      beverageCount: n(row?.loose_beverage_count),
+    },
   };
 }
 
-function itemsFit(
-  usage: InventoryUsage,
-  need: {
-    mealIndian: number;
-    mealQuesadilla: number;
-    mealHotDog: number;
-    treatCount: number;
-    beverageCount: number;
-  },
-): boolean {
+function vendorItemsFit(usage: InventoryUsage, need: ItemCounts): boolean {
   return (
     usage.items.mealIndian + need.mealIndian <= ITEM_LIMITS.mealIndian &&
     usage.items.mealQuesadilla + need.mealQuesadilla <=
@@ -106,13 +127,26 @@ function itemsFit(
   );
 }
 
+function looseItemsFit(usage: InventoryUsage, need: ItemCounts): boolean {
+  return (
+    usage.loose.mealIndian + need.mealIndian <= LOOSE_ITEM_LIMITS.mealIndian &&
+    usage.loose.mealQuesadilla + need.mealQuesadilla <=
+      LOOSE_ITEM_LIMITS.mealQuesadilla &&
+    usage.loose.mealHotDog + need.mealHotDog <= LOOSE_ITEM_LIMITS.mealHotDog &&
+    usage.loose.treatCount + need.treatCount <= LOOSE_ITEM_LIMITS.treatCount &&
+    usage.loose.beverageCount + need.beverageCount <=
+      LOOSE_ITEM_LIMITS.beverageCount
+  );
+}
+
 export function isPackAvailable(
   usage: InventoryUsage,
   pack: FoodPack,
 ): boolean {
   if (usage.totalPackages >= TOTAL_PACKAGE_LIMIT) return false;
   if (usage.packs[pack] >= PACK_LIMITS[pack]) return false;
-  return itemsFit(usage, FOOD_PACKS[pack]);
+  // Package slots are pre-allocated in the plan; still respect overall vendor stock.
+  return vendorItemsFit(usage, FOOD_PACKS[pack]);
 }
 
 export function isSelectionAvailable(
@@ -134,7 +168,7 @@ export function isSelectionAvailable(
         error: `${FOOD_PACKS[pack].label} is out of order (limit ${PACK_LIMITS[pack]}).`,
       };
     }
-    if (!itemsFit(usage, selection)) {
+    if (!vendorItemsFit(usage, selection)) {
       return {
         ok: false,
         error: `${FOOD_PACKS[pack].label} is out of order — not enough coupons left.`,
@@ -143,14 +177,34 @@ export function isSelectionAvailable(
     return { ok: true };
   }
 
-  if (!itemsFit(usage, selection)) {
+  if (!looseItemsFit(usage, selection)) {
     return {
       ok: false,
       error:
-        "Manual selection is out of limit — not enough food coupons remain for that mix.",
+        "Manual selection is out of limit — not enough loose coupons remain for that mix.",
+    };
+  }
+  if (!vendorItemsFit(usage, selection)) {
+    return {
+      ok: false,
+      error:
+        "Manual selection is out of order — overall vendor coupon stock is exhausted.",
     };
   }
   return { ok: true };
+}
+
+function remainingAgainst(
+  used: ItemCounts,
+  limits: ItemCounts,
+): ItemCounts {
+  return {
+    mealIndian: Math.max(0, limits.mealIndian - used.mealIndian),
+    mealQuesadilla: Math.max(0, limits.mealQuesadilla - used.mealQuesadilla),
+    mealHotDog: Math.max(0, limits.mealHotDog - used.mealHotDog),
+    treatCount: Math.max(0, limits.treatCount - used.treatCount),
+    beverageCount: Math.max(0, limits.beverageCount - used.beverageCount),
+  };
 }
 
 export function buildInventorySnapshot(
@@ -169,29 +223,18 @@ export function buildInventorySnapshot(
     };
   });
 
+  const looseRemaining = remainingAgainst(usage.loose, LOOSE_ITEM_LIMITS);
+  const looseAvailable =
+    usage.totalPackages < TOTAL_PACKAGE_LIMIT &&
+    Object.values(looseRemaining).some((count) => count > 0);
+
   return {
     totalPackages: usage.totalPackages,
     totalRemaining: Math.max(0, TOTAL_PACKAGE_LIMIT - usage.totalPackages),
     packs,
-    itemsRemaining: {
-      mealIndian: Math.max(
-        0,
-        ITEM_LIMITS.mealIndian - usage.items.mealIndian,
-      ),
-      mealQuesadilla: Math.max(
-        0,
-        ITEM_LIMITS.mealQuesadilla - usage.items.mealQuesadilla,
-      ),
-      mealHotDog: Math.max(
-        0,
-        ITEM_LIMITS.mealHotDog - usage.items.mealHotDog,
-      ),
-      treatCount: Math.max(0, ITEM_LIMITS.treatCount - usage.items.treatCount),
-      beverageCount: Math.max(
-        0,
-        ITEM_LIMITS.beverageCount - usage.items.beverageCount,
-      ),
-    },
+    itemsRemaining: remainingAgainst(usage.items, ITEM_LIMITS),
+    looseRemaining,
+    looseAvailable,
   };
 }
 

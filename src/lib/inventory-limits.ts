@@ -11,7 +11,19 @@ export const PACK_LIMITS: Record<FoodPack, number> = {
 /** Total household food packages across preset + manual. */
 export const TOTAL_PACKAGE_LIMIT = 400;
 
-/** Vendor coupon inventory ceilings. */
+/**
+ * Loose coupons after initial package preparation (manual / larger-family pool).
+ * From the Spiritas coupon distribution plan.
+ */
+export const LOOSE_ITEM_LIMITS = {
+  mealIndian: 90,
+  mealQuesadilla: 50,
+  mealHotDog: 20,
+  treatCount: 180,
+  beverageCount: 180,
+} as const;
+
+/** Overall vendor coupon inventory ceilings (packages + loose combined). */
 export const ITEM_LIMITS = {
   mealIndian: 450,
   mealQuesadilla: 250,

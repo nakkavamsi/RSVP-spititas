@@ -353,6 +353,12 @@ a {
   margin: -0.35rem 0 0.85rem;
 }
 
+.loose-left {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.84em;
+}
+
 .field.accent-indian,
 .field.accent-quesadilla,
 .field.accent-hotdog,

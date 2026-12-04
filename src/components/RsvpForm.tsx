@@ -2,7 +2,11 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { FOOD_PACKS, type FoodPack } from "@/lib/food";
-import { PACK_LIMITS, TOTAL_PACKAGE_LIMIT } from "@/lib/inventory-limits";
+import {
+  LOOSE_ITEM_LIMITS,
+  PACK_LIMITS,
+  TOTAL_PACKAGE_LIMIT,
+} from "@/lib/inventory-limits";
 
 type FormState = {
   residentName: string;
@@ -31,17 +35,21 @@ type PackAvailability = {
   available: boolean;
 };
 
+type ItemRemaining = {
+  mealIndian: number;
+  mealQuesadilla: number;
+  mealHotDog: number;
+  treatCount: number;
+  beverageCount: number;
+};
+
 type InventorySnapshot = {
   totalPackages: number;
   totalRemaining: number;
   packs: PackAvailability[];
-  itemsRemaining: {
-    mealIndian: number;
-    mealQuesadilla: number;
-    mealHotDog: number;
-    treatCount: number;
-    beverageCount: number;
-  };
+  itemsRemaining: ItemRemaining;
+  looseRemaining: ItemRemaining;
+  looseAvailable: boolean;
 };
 
 const initial: FormState = {
@@ -117,7 +125,10 @@ export function RsvpForm() {
     inventory !== null && inventory.packs.every((pack) => !pack.available);
   const totalOut =
     inventory !== null && inventory.totalRemaining <= 0;
-  const manualBlocked = totalOut;
+  const looseOut =
+    inventory !== null && inventory.looseAvailable === false;
+  const manualBlocked = totalOut || looseOut;
+  const loose = inventory?.looseRemaining;
 
   const manualMeals = useMemo(() => {
     return (
@@ -153,7 +164,11 @@ export function RsvpForm() {
       return;
     }
     if (manualBlocked && form.foodMode === "manual") {
-      setError("Food coupons are out of order — the family package limit is reached.");
+      setError(
+        totalOut
+          ? "Food coupons are out of order — the family package limit is reached."
+          : "Loose coupons are out of order — manual selection is unavailable.",
+      );
       return;
     }
     setSubmitting(true);
@@ -420,6 +435,19 @@ export function RsvpForm() {
           </div>
         ) : (
           <div className="manual-food">
+            <p className="hint food-stock" role="status">
+              Loose coupon pool (after package prep): Indian{" "}
+              {LOOSE_ITEM_LIMITS.mealIndian}, quesadilla{" "}
+              {LOOSE_ITEM_LIMITS.mealQuesadilla}, hot dog{" "}
+              {LOOSE_ITEM_LIMITS.mealHotDog}, treat{" "}
+              {LOOSE_ITEM_LIMITS.treatCount}, drink{" "}
+              {LOOSE_ITEM_LIMITS.beverageCount}.
+            </p>
+            {looseOut ? (
+              <p className="form-error" role="alert">
+                Loose coupons are out of order.
+              </p>
+            ) : null}
             <div className="vendor-legend" aria-hidden="true">
               <span className="swatch indian">Indian · Bharath Drive In</span>
               <span className="swatch quesadilla">Quesadilla · Cheddr Wheels</span>
@@ -429,57 +457,107 @@ export function RsvpForm() {
             </div>
             <div className="field-grid manual-grid">
               <div className="field accent-indian">
-                <label htmlFor="mealIndian">Indian meals</label>
+                <label htmlFor="mealIndian">
+                  Indian meals
+                  {loose ? (
+                    <span className="loose-left">
+                      {loose.mealIndian <= 0
+                        ? " · out of order"
+                        : ` · ${loose.mealIndian} loose left`}
+                    </span>
+                  ) : null}
+                </label>
                 <input
                   id="mealIndian"
                   type="number"
                   min={0}
-                  max={2}
+                  max={Math.min(2, loose?.mealIndian ?? 2)}
                   value={form.mealIndian}
+                  disabled={(loose?.mealIndian ?? 1) <= 0}
                   onChange={(e) => update("mealIndian", e.target.value)}
                 />
               </div>
               <div className="field accent-quesadilla">
-                <label htmlFor="mealQuesadilla">Quesadillas</label>
+                <label htmlFor="mealQuesadilla">
+                  Quesadillas
+                  {loose ? (
+                    <span className="loose-left">
+                      {loose.mealQuesadilla <= 0
+                        ? " · out of order"
+                        : ` · ${loose.mealQuesadilla} loose left`}
+                    </span>
+                  ) : null}
+                </label>
                 <input
                   id="mealQuesadilla"
                   type="number"
                   min={0}
-                  max={2}
+                  max={Math.min(2, loose?.mealQuesadilla ?? 2)}
                   value={form.mealQuesadilla}
+                  disabled={(loose?.mealQuesadilla ?? 1) <= 0}
                   onChange={(e) => update("mealQuesadilla", e.target.value)}
                 />
               </div>
               <div className="field accent-hotdog">
-                <label htmlFor="mealHotDog">Hot dogs</label>
+                <label htmlFor="mealHotDog">
+                  Hot dogs
+                  {loose ? (
+                    <span className="loose-left">
+                      {loose.mealHotDog <= 0
+                        ? " · out of order"
+                        : ` · ${loose.mealHotDog} loose left`}
+                    </span>
+                  ) : null}
+                </label>
                 <input
                   id="mealHotDog"
                   type="number"
                   min={0}
-                  max={2}
+                  max={Math.min(2, loose?.mealHotDog ?? 2)}
                   value={form.mealHotDog}
+                  disabled={(loose?.mealHotDog ?? 1) <= 0}
                   onChange={(e) => update("mealHotDog", e.target.value)}
                 />
               </div>
               <div className="field accent-treat">
-                <label htmlFor="treatCount">Treats</label>
+                <label htmlFor="treatCount">
+                  Treats
+                  {loose ? (
+                    <span className="loose-left">
+                      {loose.treatCount <= 0
+                        ? " · out of order"
+                        : ` · ${loose.treatCount} loose left`}
+                    </span>
+                  ) : null}
+                </label>
                 <input
                   id="treatCount"
                   type="number"
                   min={0}
-                  max={1}
+                  max={Math.min(1, loose?.treatCount ?? 1)}
                   value={form.treatCount}
+                  disabled={(loose?.treatCount ?? 1) <= 0}
                   onChange={(e) => update("treatCount", e.target.value)}
                 />
               </div>
               <div className="field accent-beverage">
-                <label htmlFor="beverageCount">Coffee / hot chocolate</label>
+                <label htmlFor="beverageCount">
+                  Coffee / hot chocolate
+                  {loose ? (
+                    <span className="loose-left">
+                      {loose.beverageCount <= 0
+                        ? " · out of order"
+                        : ` · ${loose.beverageCount} loose left`}
+                    </span>
+                  ) : null}
+                </label>
                 <input
                   id="beverageCount"
                   type="number"
                   min={0}
-                  max={1}
+                  max={Math.min(1, loose?.beverageCount ?? 1)}
                   value={form.beverageCount}
+                  disabled={(loose?.beverageCount ?? 1) <= 0}
                   onChange={(e) => update("beverageCount", e.target.value)}
                 />
               </div>
