@@ -279,8 +279,11 @@ export function RsvpForm() {
         </p>
         <p>
           See you Saturday night — The Polar Express movie starts at 6:00 PM.
-          Bring your own popcorn, chairs, blankets, or anything else that keeps
-          you comfortable.
+          Don’t forget to bring your own popcorn, chairs, blankets, or anything
+          else that keeps you comfortable.
+        </p>
+        <p>
+          Note: Alcohol is not allowed in public areas during the event.
         </p>
         <button
           type="button"
