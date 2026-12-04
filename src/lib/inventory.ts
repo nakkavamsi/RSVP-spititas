@@ -1,6 +1,7 @@
 import { FOOD_PACKS, type FoodPack, type FoodSelection } from "@/lib/food";
 import { sql } from "@/lib/db";
 import {
+  BUY_AT_EVENT_NOTE,
   ITEM_LIMITS,
   LOOSE_ITEM_LIMITS,
   PACK_LIMITS,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/inventory-limits";
 
 export {
+  BUY_AT_EVENT_NOTE,
   ITEM_LIMITS,
   LOOSE_ITEM_LIMITS,
   PACK_LIMITS,
@@ -156,7 +158,7 @@ export function isSelectionAvailable(
   if (usage.totalPackages >= TOTAL_PACKAGE_LIMIT) {
     return {
       ok: false,
-      error: "Food coupons are out of order — the 400-family limit is reached.",
+      error: `Complimentary food coupons are fully booked. ${BUY_AT_EVENT_NOTE}`,
     };
   }
 
@@ -165,13 +167,13 @@ export function isSelectionAvailable(
     if (usage.packs[pack] >= PACK_LIMITS[pack]) {
       return {
         ok: false,
-        error: `${FOOD_PACKS[pack].label} is out of order (limit ${PACK_LIMITS[pack]}).`,
+        error: `${FOOD_PACKS[pack].label} is fully booked. ${BUY_AT_EVENT_NOTE}`,
       };
     }
     if (!vendorItemsFit(usage, selection)) {
       return {
         ok: false,
-        error: `${FOOD_PACKS[pack].label} is out of order — not enough coupons left.`,
+        error: `${FOOD_PACKS[pack].label} coupons are fully booked. ${BUY_AT_EVENT_NOTE}`,
       };
     }
     return { ok: true };
@@ -180,15 +182,13 @@ export function isSelectionAvailable(
   if (!looseItemsFit(usage, selection)) {
     return {
       ok: false,
-      error:
-        "Manual selection is out of limit — not enough loose coupons remain for that mix.",
+      error: `Loose coupons for that mix are fully booked. ${BUY_AT_EVENT_NOTE}`,
     };
   }
   if (!vendorItemsFit(usage, selection)) {
     return {
       ok: false,
-      error:
-        "Manual selection is out of order — overall vendor coupon stock is exhausted.",
+      error: `Vendor coupon stock for that mix is fully booked. ${BUY_AT_EVENT_NOTE}`,
     };
   }
   return { ok: true };

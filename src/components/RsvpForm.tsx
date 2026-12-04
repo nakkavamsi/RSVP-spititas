@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { FOOD_PACKS, type FoodPack } from "@/lib/food";
 import {
+  BUY_AT_EVENT_NOTE,
   LOOSE_ITEM_LIMITS,
   PACK_LIMITS,
   TOTAL_PACKAGE_LIMIT,
@@ -160,14 +161,16 @@ export function RsvpForm() {
       return;
     }
     if (form.foodMode === "preset" && form.foodPack === "") {
-      setError("All preset packs are out of order. Try manual selection or check back later.");
+      setError(
+        `All preset packs are fully booked. ${BUY_AT_EVENT_NOTE} You can also try manual selection if loose coupons remain.`,
+      );
       return;
     }
     if (manualBlocked && form.foodMode === "manual") {
       setError(
         totalOut
-          ? "Food coupons are out of order — the family package limit is reached."
-          : "Loose coupons are out of order — manual selection is unavailable.",
+          ? `Complimentary food coupons are fully booked. ${BUY_AT_EVENT_NOTE}`
+          : `Loose coupons are fully booked. ${BUY_AT_EVENT_NOTE}`,
       );
       return;
     }
@@ -359,15 +362,20 @@ export function RsvpForm() {
           {PACK_LIMITS.C}, D {PACK_LIMITS.D}; {TOTAL_PACKAGE_LIMIT} families
           total).
         </p>
-        {inventory ? (
+        {inventory && !totalOut ? (
           <p className="hint food-stock" role="status">
             {inventory.totalRemaining} of {TOTAL_PACKAGE_LIMIT} family packages
             still available.
           </p>
         ) : null}
         {totalOut ? (
-          <p className="form-error" role="alert">
-            Food coupons are out of order — the family package limit is reached.
+          <p className="form-error food-sold-out" role="alert">
+            Complimentary food coupons are fully booked. {BUY_AT_EVENT_NOTE}
+          </p>
+        ) : null}
+        {!totalOut && allPacksOut ? (
+          <p className="hint food-sold-out" role="status">
+            All preset packs are fully booked. {BUY_AT_EVENT_NOTE}
           </p>
         ) : null}
 
@@ -394,7 +402,7 @@ export function RsvpForm() {
             />
             <span>
               Manual selection
-              {manualBlocked ? " — out of order" : ""}
+              {manualBlocked ? " — fully booked" : ""}
             </span>
           </label>
         </div>
@@ -424,7 +432,7 @@ export function RsvpForm() {
                   <span className="pack-detail">{info.detail}</span>
                   <span className="pack-stock">
                     {soldOut
-                      ? "Out of order"
+                      ? "Fully booked — buy food at the event"
                       : status
                         ? `${status.remaining} of ${status.limit} left`
                         : `Limit ${PACK_LIMITS[pack]}`}
@@ -444,8 +452,8 @@ export function RsvpForm() {
               {LOOSE_ITEM_LIMITS.beverageCount}.
             </p>
             {looseOut ? (
-              <p className="form-error" role="alert">
-                Loose coupons are out of order.
+              <p className="form-error food-sold-out" role="alert">
+                Loose coupons are fully booked. {BUY_AT_EVENT_NOTE}
               </p>
             ) : null}
             <div className="vendor-legend" aria-hidden="true">
@@ -462,7 +470,7 @@ export function RsvpForm() {
                   {loose ? (
                     <span className="loose-left">
                       {loose.mealIndian <= 0
-                        ? " · out of order"
+                        ? " · fully booked"
                         : ` · ${loose.mealIndian} loose left`}
                     </span>
                   ) : null}
@@ -483,7 +491,7 @@ export function RsvpForm() {
                   {loose ? (
                     <span className="loose-left">
                       {loose.mealQuesadilla <= 0
-                        ? " · out of order"
+                        ? " · fully booked"
                         : ` · ${loose.mealQuesadilla} loose left`}
                     </span>
                   ) : null}
@@ -504,7 +512,7 @@ export function RsvpForm() {
                   {loose ? (
                     <span className="loose-left">
                       {loose.mealHotDog <= 0
-                        ? " · out of order"
+                        ? " · fully booked"
                         : ` · ${loose.mealHotDog} loose left`}
                     </span>
                   ) : null}
@@ -525,7 +533,7 @@ export function RsvpForm() {
                   {loose ? (
                     <span className="loose-left">
                       {loose.treatCount <= 0
-                        ? " · out of order"
+                        ? " · fully booked"
                         : ` · ${loose.treatCount} loose left`}
                     </span>
                   ) : null}
@@ -546,7 +554,7 @@ export function RsvpForm() {
                   {loose ? (
                     <span className="loose-left">
                       {loose.beverageCount <= 0
-                        ? " · out of order"
+                        ? " · fully booked"
                         : ` · ${loose.beverageCount} loose left`}
                     </span>
                   ) : null}

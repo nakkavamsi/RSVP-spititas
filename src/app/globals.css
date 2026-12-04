@@ -359,6 +359,10 @@ a {
   font-size: 0.84em;
 }
 
+.food-sold-out {
+  margin: 0 0 0.85rem;
+}
+
 .field.accent-indian,
 .field.accent-quesadilla,
 .field.accent-hotdog,

@@ -31,3 +31,7 @@ export const ITEM_LIMITS = {
   treatCount: 500,
   beverageCount: 500,
 } as const;
+
+/** Shown whenever complimentary coupons are fully booked. */
+export const BUY_AT_EVENT_NOTE =
+  "You can still buy food during the event — complimentary coupon limits are reached.";
