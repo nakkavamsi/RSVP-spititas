@@ -58,6 +58,26 @@ export function AdminClient({ adminConfigured }: Props) {
     void loadRows();
   }, [loadRows]);
 
+  useEffect(() => {
+    function onPageShow(event: PageTransitionEvent) {
+      // Returning via back/forward must re-check the session (often after sign-out).
+      if (event.persisted) {
+        void loadRows();
+      }
+    }
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [loadRows]);
+
+  useEffect(() => {
+    if (!authed) return;
+    function signOutOnLeave() {
+      void fetch("/api/admin/logout", { method: "POST", keepalive: true });
+    }
+    window.addEventListener("pagehide", signOutOnLeave);
+    return () => window.removeEventListener("pagehide", signOutOnLeave);
+  }, [authed]);
+
   async function onLogin(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -80,6 +100,11 @@ export function AdminClient({ adminConfigured }: Props) {
     await fetch("/api/admin/logout", { method: "POST" });
     setAuthed(false);
     setRows([]);
+  }
+
+  async function goHome() {
+    await onLogout();
+    window.location.assign("/");
   }
 
   async function onClearData() {
@@ -170,9 +195,9 @@ export function AdminClient({ adminConfigured }: Props) {
           >
             Unlock
           </button>
-          <a className="ghost-btn" href="/">
+          <button type="button" className="ghost-btn" onClick={goHome}>
             Home
-          </a>
+          </button>
         </form>
       </div>
     );
@@ -193,9 +218,9 @@ export function AdminClient({ adminConfigured }: Props) {
           </p>
         </div>
         <div className="admin-actions">
-          <a className="ghost-btn" href="/">
+          <button type="button" className="ghost-btn" onClick={goHome}>
             Home
-          </a>
+          </button>
           <a className="submit-btn" href="/api/admin/csv">
             Download CSV
           </a>
