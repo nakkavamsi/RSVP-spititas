@@ -77,8 +77,18 @@ export function normalizeRsvpInput(raw: unknown):
       error: "Please enter both first and last name.",
     };
   }
-  if (addressUnit.length < 2 || addressUnit.length > 200) {
-    return { ok: false, error: "Please enter your address or unit." };
+  if (addressUnit.length < 8 || addressUnit.length > 200) {
+    return {
+      ok: false,
+      error: "Please enter your full address (street and lot/unit or city).",
+    };
+  }
+  const addressParts = addressUnit.split(/[\s,]+/).filter(Boolean);
+  if (addressParts.length < 2) {
+    return {
+      ok: false,
+      error: "Please enter your full address (street and lot/unit or city).",
+    };
   }
   if (!email) {
     return { ok: false, error: "Please provide an email address." };

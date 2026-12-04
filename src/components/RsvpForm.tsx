@@ -159,6 +159,16 @@ export function RsvpForm() {
       setError("Please enter your resident full name (first and last name).");
       return;
     }
+    const addressText = form.addressUnit.trim();
+    if (
+      addressText.length < 8 ||
+      addressText.split(/[\s,]+/).filter(Boolean).length < 2
+    ) {
+      setError(
+        "Please enter your full address (street and lot/unit or city).",
+      );
+      return;
+    }
     if (manualOverLimit) {
       setError(
         "Manual selection allows max 2 meals, 1 treat, and 1 drink per family.",
@@ -255,7 +265,7 @@ export function RsvpForm() {
 
       <div className="field">
         <label htmlFor="addressUnit">
-          Address / unit <span className="req" aria-hidden="true">*</span>
+          Full address <span className="req" aria-hidden="true">*</span>
         </label>
         <input
           id="addressUnit"
@@ -263,7 +273,7 @@ export function RsvpForm() {
           autoComplete="street-address"
           required
           aria-required="true"
-          placeholder="Street, lot, or unit"
+          placeholder="Street, lot/unit, Little Elm"
           value={form.addressUnit}
           onChange={(e) => update("addressUnit", e.target.value)}
         />
@@ -302,7 +312,8 @@ export function RsvpForm() {
         </div>
       </div>
       <p className="hint">
-        Full name (first and last), address, email, and phone are all required.
+        Full name (first and last), full address, email, and phone are all
+        required.
       </p>
 
       <div className="field-grid">
