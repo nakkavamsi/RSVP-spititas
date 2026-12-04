@@ -278,7 +278,7 @@ export function RsvpForm() {
           lease, or utility bill) to pick up your food coupons at check-in.
         </p>
         <p>
-          See you Saturday night — The Polar Express starts at 6:00 PM.
+          See you Saturday night — The Polar Express movie starts at 6:00 PM.
         </p>
         <button
           type="button"
@@ -420,7 +420,7 @@ export function RsvpForm() {
               checked={form.stayingForMovie === "yes"}
               onChange={() => update("stayingForMovie", "yes")}
             />
-            <span>Yes — The Polar Express at 6:00 PM</span>
+            <span>Yes — The Polar Express movie at 6:00 PM</span>
           </label>
           <label className="choice">
             <input
