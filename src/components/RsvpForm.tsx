@@ -154,6 +154,11 @@ export function RsvpForm() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    const nameParts = form.residentName.trim().split(/\s+/).filter(Boolean);
+    if (nameParts.length < 2) {
+      setError("Please enter your resident full name (first and last name).");
+      return;
+    }
     if (manualOverLimit) {
       setError(
         "Manual selection allows max 2 meals, 1 treat, and 1 drink per family.",
@@ -233,7 +238,8 @@ export function RsvpForm() {
     <form className="rsvp-form reveal" onSubmit={onSubmit}>
       <div className="field">
         <label htmlFor="residentName">
-          Resident name <span className="req" aria-hidden="true">*</span>
+          Resident full name{" "}
+          <span className="req" aria-hidden="true">*</span>
         </label>
         <input
           id="residentName"
@@ -241,6 +247,7 @@ export function RsvpForm() {
           autoComplete="name"
           required
           aria-required="true"
+          placeholder="First and last name"
           value={form.residentName}
           onChange={(e) => update("residentName", e.target.value)}
         />
@@ -295,7 +302,7 @@ export function RsvpForm() {
         </div>
       </div>
       <p className="hint">
-        Name, address, email, and phone are all required.
+        Full name (first and last), address, email, and phone are all required.
       </p>
 
       <div className="field-grid">

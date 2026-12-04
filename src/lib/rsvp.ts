@@ -61,8 +61,21 @@ export function normalizeRsvpInput(raw: unknown):
   if (website !== "") {
     return { ok: false, error: "Unable to submit right now." };
   }
-  if (residentName.length < 2 || residentName.length > 120) {
-    return { ok: false, error: "Please enter your full name." };
+  if (residentName.length < 3 || residentName.length > 120) {
+    return {
+      ok: false,
+      error: "Please enter your resident full name (first and last name).",
+    };
+  }
+  const nameParts = residentName.split(/\s+/).filter(Boolean);
+  if (
+    nameParts.length < 2 ||
+    nameParts.some((part) => !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(part))
+  ) {
+    return {
+      ok: false,
+      error: "Please enter both first and last name.",
+    };
   }
   if (addressUnit.length < 2 || addressUnit.length > 200) {
     return { ok: false, error: "Please enter your address or unit." };

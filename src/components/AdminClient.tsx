@@ -263,7 +263,7 @@ export function AdminClient({ adminConfigured }: Props) {
         <table>
           <thead>
             <tr>
-              <th>Name</th>
+              <th>Full name</th>
               <th>Address</th>
               <th>Email</th>
               <th>Phone</th>
