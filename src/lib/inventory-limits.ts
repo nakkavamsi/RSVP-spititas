@@ -19,8 +19,8 @@ export const LOOSE_ITEM_LIMITS = {
   mealIndian: 90,
   mealQuesadilla: 50,
   mealHotDog: 20,
-  treatCount: 180,
-  beverageCount: 180,
+  treatCount: 80,
+  beverageCount: 80,
 } as const;
 
 /** Overall vendor coupon inventory ceilings (packages + loose combined). */
@@ -28,8 +28,8 @@ export const ITEM_LIMITS = {
   mealIndian: 450,
   mealQuesadilla: 250,
   mealHotDog: 100,
-  treatCount: 500,
-  beverageCount: 500,
+  treatCount: 400,
+  beverageCount: 400,
 } as const;
 
 /** Shown whenever complimentary coupons are fully booked. */
