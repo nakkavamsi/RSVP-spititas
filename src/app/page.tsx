@@ -67,8 +67,75 @@ export default function HomePage() {
       </section>
 
       <footer className="site-footer">
-        <p>Spiritas Ranch · Little Elm · @spiritasranchlittleelm</p>
-        <a href="/admin">Organizer admin</a>
+        <div className="footer-brand">
+          <p>Spiritas Ranch · Little Elm</p>
+          <p>
+            For any issue reach out to email:{" "}
+            <a href="mailto:spiritasranch.socialcommittee@gmail.com">
+              spiritasranch.socialcommittee@gmail.com
+            </a>
+          </p>
+        </div>
+
+        <section
+          className="stay-connected"
+          aria-labelledby="stay-connected-title"
+        >
+          <h2 id="stay-connected-title">Stay Connected With Us!</h2>
+          <p>
+            Join our community online for event updates, photos, and
+            neighborhood news:
+          </p>
+          <ul className="social-links">
+            <li>
+              Facebook:{" "}
+              <a
+                href="https://www.facebook.com/share/g/1KLGuFsVBB/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Join our Facebook group
+              </a>
+            </li>
+            <li>
+              Instagram:{" "}
+              <a
+                href="https://www.instagram.com/spiritasranchlittleelm/?hl=en"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                @spiritasranchlittleelm
+              </a>
+            </li>
+            <li>
+              WhatsApp:{" "}
+              <a
+                href="https://chat.whatsapp.com/IvpRhpghdukKgzSdP1QtUf"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Join our WhatsApp group
+              </a>
+            </li>
+          </ul>
+
+          <figure className="qr-panel">
+            <Image
+              src="/spiritas-stay-connected-qr.png"
+              alt="QR codes for Spiritas Ranch Facebook, Instagram, and WhatsApp"
+              width={1026}
+              height={284}
+              className="qr-image"
+            />
+            <figcaption>
+              Tap a link or scan a QR code with your phone camera.
+            </figcaption>
+          </figure>
+        </section>
+
+        <a className="admin-link" href="/admin">
+          Organizer admin
+        </a>
       </footer>
     </main>
   );

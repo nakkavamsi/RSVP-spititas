@@ -520,18 +520,77 @@ textarea:focus {
 }
 
 .site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.5rem 0 2.5rem;
+  display: grid;
+  gap: 1.75rem;
+  padding: 2rem 0 2.75rem;
   color: var(--muted);
   border-top: 1px solid rgba(220, 236, 255, 0.1);
 }
 
+.footer-brand p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.footer-brand p + p {
+  margin-top: 0.45rem;
+}
+
 .site-footer a {
-  text-decoration: none;
+  color: var(--gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.stay-connected h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--gold-bright);
+}
+
+.stay-connected > p {
+  margin: 0.65rem 0 0;
+  line-height: 1.55;
+  max-width: 40rem;
+}
+
+.social-links {
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.social-links li {
+  line-height: 1.45;
+}
+
+.qr-panel {
+  margin: 1.25rem 0 0;
+  padding: 0;
+}
+
+.qr-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 0.85rem;
+  background: #f7f4ee;
+}
+
+.qr-panel figcaption {
+  margin-top: 0.65rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.admin-link {
+  justify-self: start;
+  font-size: 0.92rem;
 }
 
 .admin-page {
