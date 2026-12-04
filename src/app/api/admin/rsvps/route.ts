@@ -12,7 +12,9 @@ export async function GET() {
 
   const rows = await sql<RsvpRow>(
     `select id, resident_name, address_unit, email, phone, adults, children,
-            staying_for_movie, notes, created_at
+            staying_for_movie, food_mode, food_pack, meal_indian,
+            meal_quesadilla, meal_hot_dog, treat_count, beverage_count,
+            notes, created_at
      from rsvps
      order by created_at desc`,
   );

@@ -1,3 +1,10 @@
+import {
+  normalizeFoodSelection,
+  summarizeFood,
+  type FoodPack,
+  type FoodSelection,
+} from "@/lib/food";
+
 export type RsvpRow = {
   id: number | string;
   resident_name: string;
@@ -7,6 +14,13 @@ export type RsvpRow = {
   adults: number;
   children: number;
   staying_for_movie: boolean;
+  food_mode: string;
+  food_pack: string | null;
+  meal_indian: number;
+  meal_quesadilla: number;
+  meal_hot_dog: number;
+  treat_count: number;
+  beverage_count: number;
   notes: string | null;
   created_at: string | Date;
 };
@@ -21,7 +35,7 @@ export type RsvpInput = {
   stayingForMovie: boolean;
   notes: string;
   website?: string;
-};
+} & FoodSelection;
 
 export function normalizeRsvpInput(raw: unknown):
   | { ok: true; data: RsvpInput }
@@ -78,6 +92,11 @@ export function normalizeRsvpInput(raw: unknown):
     return { ok: false, error: "Notes must be under 1000 characters." };
   }
 
+  const food = normalizeFoodSelection(body);
+  if (!food.ok) {
+    return food;
+  }
+
   return {
     ok: true,
     data: {
@@ -89,6 +108,7 @@ export function normalizeRsvpInput(raw: unknown):
       children,
       stayingForMovie,
       notes,
+      ...food.data,
     },
   };
 }
@@ -103,6 +123,14 @@ export function toCsv(rows: RsvpRow[]): string {
     "adults",
     "children",
     "staying_for_movie",
+    "food_mode",
+    "food_pack",
+    "food_summary",
+    "meal_indian",
+    "meal_quesadilla",
+    "meal_hot_dog",
+    "treat_count",
+    "beverage_count",
     "notes",
     "created_at",
   ];
@@ -130,6 +158,14 @@ export function toCsv(rows: RsvpRow[]): string {
         row.adults,
         row.children,
         row.staying_for_movie ? "yes" : "no",
+        row.food_mode,
+        row.food_pack ?? "",
+        summarizeFood(row),
+        row.meal_indian,
+        row.meal_quesadilla,
+        row.meal_hot_dog,
+        row.treat_count,
+        row.beverage_count,
         row.notes ?? "",
         row.created_at instanceof Date
           ? row.created_at.toISOString()
@@ -141,3 +177,5 @@ export function toCsv(rows: RsvpRow[]): string {
   }
   return `${lines.join("\n")}\n`;
 }
+
+export type { FoodPack };

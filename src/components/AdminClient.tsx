@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { summarizeFood } from "@/lib/food";
 
 type RsvpRow = {
   id: number | string;
@@ -11,6 +12,13 @@ type RsvpRow = {
   adults: number;
   children: number;
   staying_for_movie: boolean;
+  food_mode: string;
+  food_pack: string | null;
+  meal_indian: number;
+  meal_quesadilla: number;
+  meal_hot_dog: number;
+  treat_count: number;
+  beverage_count: number;
   notes: string | null;
   created_at: string;
 };
@@ -144,6 +152,12 @@ export function AdminClient({ sampleMode, mockPassword }: Props) {
               <th>Adults</th>
               <th>Children</th>
               <th>Movie</th>
+              <th>Food</th>
+              <th>Indian</th>
+              <th>Quesadilla</th>
+              <th>Hot dog</th>
+              <th>Treat</th>
+              <th>Drink</th>
               <th>Notes</th>
               <th>Submitted</th>
             </tr>
@@ -151,7 +165,7 @@ export function AdminClient({ sampleMode, mockPassword }: Props) {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={9}>No RSVPs yet.</td>
+                <td colSpan={15}>No RSVPs yet.</td>
               </tr>
             ) : (
               rows.map((row) => (
@@ -163,6 +177,12 @@ export function AdminClient({ sampleMode, mockPassword }: Props) {
                   <td>{row.adults}</td>
                   <td>{row.children}</td>
                   <td>{row.staying_for_movie ? "Yes" : "No"}</td>
+                  <td>{summarizeFood(row)}</td>
+                  <td>{row.meal_indian}</td>
+                  <td>{row.meal_quesadilla}</td>
+                  <td>{row.meal_hot_dog}</td>
+                  <td>{row.treat_count}</td>
+                  <td>{row.beverage_count}</td>
                   <td>{row.notes || "—"}</td>
                   <td>
                     {new Date(row.created_at).toLocaleString("en-US", {

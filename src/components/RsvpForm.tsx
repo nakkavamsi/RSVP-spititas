@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
+import { FOOD_PACKS, type FoodPack } from "@/lib/food";
 
 type FormState = {
   residentName: string;
@@ -10,6 +11,13 @@ type FormState = {
   adults: string;
   children: string;
   stayingForMovie: "yes" | "no";
+  foodMode: "preset" | "manual";
+  foodPack: FoodPack | "";
+  mealIndian: string;
+  mealQuesadilla: string;
+  mealHotDog: string;
+  treatCount: string;
+  beverageCount: string;
   notes: string;
   website: string;
 };
@@ -22,6 +30,13 @@ const initial: FormState = {
   adults: "1",
   children: "0",
   stayingForMovie: "yes",
+  foodMode: "preset",
+  foodPack: "A",
+  mealIndian: "0",
+  mealQuesadilla: "0",
+  mealHotDog: "0",
+  treatCount: "0",
+  beverageCount: "0",
   notes: "",
   website: "",
 };
@@ -36,9 +51,29 @@ export function RsvpForm() {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  const manualMeals = useMemo(() => {
+    return (
+      Number(form.mealIndian || 0) +
+      Number(form.mealQuesadilla || 0) +
+      Number(form.mealHotDog || 0)
+    );
+  }, [form.mealIndian, form.mealQuesadilla, form.mealHotDog]);
+
+  const manualOverLimit =
+    form.foodMode === "manual" &&
+    (manualMeals > 2 ||
+      Number(form.treatCount || 0) > 1 ||
+      Number(form.beverageCount || 0) > 1);
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    if (manualOverLimit) {
+      setError(
+        "Manual selection allows max 2 meals, 1 treat, and 1 drink per family.",
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const response = await fetch("/api/rsvp", {
@@ -49,6 +84,11 @@ export function RsvpForm() {
           adults: Number(form.adults),
           children: Number(form.children),
           stayingForMovie: form.stayingForMovie === "yes",
+          mealIndian: Number(form.mealIndian),
+          mealQuesadilla: Number(form.mealQuesadilla),
+          mealHotDog: Number(form.mealHotDog),
+          treatCount: Number(form.treatCount),
+          beverageCount: Number(form.beverageCount),
         }),
       });
       const payload = (await response.json()) as { error?: string };
@@ -73,7 +113,8 @@ export function RsvpForm() {
         <p>
           Thanks for RSVPing to the Spiritas Ranch Winter Holiday Event. Bring
           neighbors, settle in for The Polar Express at 6:00 PM, and enjoy hot
-          chocolate under the lights.
+          chocolate under the lights. We’ll have your food coupons ready at
+          check-in.
         </p>
         <button
           type="button"
@@ -194,6 +235,136 @@ export function RsvpForm() {
         </div>
       </fieldset>
 
+      <fieldset className="food-field">
+        <legend>Family food coupons</legend>
+        <p className="hint food-hint">
+          One choice per household: a preset pack, or build your own within
+          limits (max 2 meals, 1 treat, 1 drink).
+        </p>
+
+        <div className="choice-row mode-row">
+          <label className="choice">
+            <input
+              type="radio"
+              name="foodMode"
+              value="preset"
+              checked={form.foodMode === "preset"}
+              onChange={() => update("foodMode", "preset")}
+            />
+            <span>Preset combo pack</span>
+          </label>
+          <label className="choice">
+            <input
+              type="radio"
+              name="foodMode"
+              value="manual"
+              checked={form.foodMode === "manual"}
+              onChange={() => update("foodMode", "manual")}
+            />
+            <span>Manual selection</span>
+          </label>
+        </div>
+
+        {form.foodMode === "preset" ? (
+          <div className="pack-grid" role="radiogroup" aria-label="Food packs">
+            {(Object.keys(FOOD_PACKS) as FoodPack[]).map((pack) => {
+              const info = FOOD_PACKS[pack];
+              return (
+                <label
+                  key={pack}
+                  className={`pack-option accent-${info.accent} ${
+                    form.foodPack === pack ? "selected" : ""
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="foodPack"
+                    value={pack}
+                    checked={form.foodPack === pack}
+                    onChange={() => update("foodPack", pack)}
+                  />
+                  <span className="pack-label">{info.label}</span>
+                  <span className="pack-detail">{info.detail}</span>
+                </label>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="manual-food">
+            <div className="vendor-legend" aria-hidden="true">
+              <span className="swatch indian">Indian · Bharath Drive In</span>
+              <span className="swatch quesadilla">Quesadilla · Cheddr Wheels</span>
+              <span className="swatch hotdog">Hot dog · PANKEBITES</span>
+              <span className="swatch treat">Treat · PANKEBITES</span>
+              <span className="swatch beverage">Drink · Dolce Grano</span>
+            </div>
+            <div className="field-grid manual-grid">
+              <div className="field accent-indian">
+                <label htmlFor="mealIndian">Indian meals</label>
+                <input
+                  id="mealIndian"
+                  type="number"
+                  min={0}
+                  max={2}
+                  value={form.mealIndian}
+                  onChange={(e) => update("mealIndian", e.target.value)}
+                />
+              </div>
+              <div className="field accent-quesadilla">
+                <label htmlFor="mealQuesadilla">Quesadillas</label>
+                <input
+                  id="mealQuesadilla"
+                  type="number"
+                  min={0}
+                  max={2}
+                  value={form.mealQuesadilla}
+                  onChange={(e) => update("mealQuesadilla", e.target.value)}
+                />
+              </div>
+              <div className="field accent-hotdog">
+                <label htmlFor="mealHotDog">Hot dogs</label>
+                <input
+                  id="mealHotDog"
+                  type="number"
+                  min={0}
+                  max={2}
+                  value={form.mealHotDog}
+                  onChange={(e) => update("mealHotDog", e.target.value)}
+                />
+              </div>
+              <div className="field accent-treat">
+                <label htmlFor="treatCount">Treats</label>
+                <input
+                  id="treatCount"
+                  type="number"
+                  min={0}
+                  max={1}
+                  value={form.treatCount}
+                  onChange={(e) => update("treatCount", e.target.value)}
+                />
+              </div>
+              <div className="field accent-beverage">
+                <label htmlFor="beverageCount">Coffee / hot chocolate</label>
+                <input
+                  id="beverageCount"
+                  type="number"
+                  min={0}
+                  max={1}
+                  value={form.beverageCount}
+                  onChange={(e) => update("beverageCount", e.target.value)}
+                />
+              </div>
+            </div>
+            <p className={manualOverLimit ? "form-error" : "hint"}>
+              Meals selected: {manualMeals} / 2
+              {manualOverLimit
+                ? " — over the family limit; adjust before submitting."
+                : ""}
+            </p>
+          </div>
+        )}
+      </fieldset>
+
       <div className="field">
         <label htmlFor="notes">Notes (dietary or other)</label>
         <textarea
@@ -225,7 +396,11 @@ export function RsvpForm() {
         </p>
       ) : null}
 
-      <button className="submit-btn" type="submit" disabled={submitting}>
+      <button
+        className="submit-btn"
+        type="submit"
+        disabled={submitting || manualOverLimit}
+      >
         {submitting ? "Sending…" : "Send RSVP"}
       </button>
     </form>

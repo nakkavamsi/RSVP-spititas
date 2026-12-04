@@ -22,8 +22,11 @@ export async function POST(request: Request) {
     const rows = await sql<{ id: number | string }>(
       `insert into rsvps (
         resident_name, address_unit, email, phone, adults, children,
-        staying_for_movie, notes
-      ) values ($1, $2, $3, $4, $5, $6, $7, $8)
+        staying_for_movie, food_mode, food_pack, meal_indian, meal_quesadilla,
+        meal_hot_dog, treat_count, beverage_count, notes
+      ) values (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
+      )
       returning id`,
       [
         data.residentName,
@@ -33,6 +36,13 @@ export async function POST(request: Request) {
         data.adults,
         data.children,
         data.stayingForMovie,
+        data.foodMode,
+        data.foodPack,
+        data.mealIndian,
+        data.mealQuesadilla,
+        data.mealHotDog,
+        data.treatCount,
+        data.beverageCount,
         data.notes || null,
       ],
     );
