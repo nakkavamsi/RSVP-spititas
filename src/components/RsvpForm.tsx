@@ -279,6 +279,8 @@ export function RsvpForm() {
         </p>
         <p>
           See you Saturday night — The Polar Express movie starts at 6:00 PM.
+          Bring your own popcorn, chairs, blankets, or anything else that keeps
+          you comfortable.
         </p>
         <button
           type="button"
