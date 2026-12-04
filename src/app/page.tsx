@@ -22,7 +22,7 @@ export default async function HomePage() {
           <p className="support">
             Saturday, December 12 · 5:00–9:00 PM
             <span className="support-break" aria-hidden="true" />
-            Lots across the Amenity Center · Little Elm
+            Lot across the Amenity Center · Little Elm
           </p>
           <p className="support-note">
             Outdoor movie, kid games, hot chocolate, and food for neighbors.
