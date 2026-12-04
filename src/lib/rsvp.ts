@@ -93,8 +93,16 @@ export function normalizeRsvpInput(raw: unknown):
   if (!email) {
     return { ok: false, error: "Please provide an email address." };
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, error: "Please enter a valid email address." };
+  // Require local@domain.tld (e.g. name@xxxx.com).
+  if (
+    !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(
+      email,
+    )
+  ) {
+    return {
+      ok: false,
+      error: "Please enter a valid email address (example: name@xxxx.com).",
+    };
   }
   if (!/^\d{10}$/.test(phoneDigits)) {
     return {

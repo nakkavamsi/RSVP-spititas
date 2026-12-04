@@ -169,6 +169,14 @@ export function RsvpForm() {
       );
       return;
     }
+    if (
+      !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(
+        form.email.trim(),
+      )
+    ) {
+      setError("Please enter a valid email address (example: name@xxxx.com).");
+      return;
+    }
     if (!/^\d{10}$/.test(form.phone)) {
       setError("Please enter a 10-digit phone number.");
       return;
@@ -297,6 +305,9 @@ export function RsvpForm() {
             autoComplete="email"
             required
             aria-required="true"
+            placeholder="name@xxxx.com"
+            pattern="[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}"
+            title="Enter a valid email like name@xxxx.com"
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
           />
@@ -325,8 +336,8 @@ export function RsvpForm() {
         </div>
       </div>
       <p className="hint">
-        Full name (first and last), full address, email, and a 10-digit phone
-        are all required.
+        Full name (first and last), full address, a valid email
+        (name@xxxx.com), and a 10-digit phone are all required.
       </p>
 
       <div className="field-grid">
