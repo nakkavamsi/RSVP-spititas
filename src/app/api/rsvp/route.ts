@@ -11,6 +11,7 @@ import {
   NAME_ALREADY_RESERVED_ERROR,
   normalizeRsvpInput,
 } from "@/lib/rsvp";
+import { isPublicSiteOpen } from "@/lib/site-settings";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,16 @@ const RSVP_LIMIT = 8;
 const RSVP_WINDOW_MS = 60 * 60 * 1000;
 
 export async function POST(request: Request) {
+  if (!(await isPublicSiteOpen())) {
+    return NextResponse.json(
+      {
+        error:
+          "RSVPs are currently closed. Please check back later or contact the organizers.",
+      },
+      { status: 403 },
+    );
+  }
+
   const ip = clientIp(request);
   const rate = await consumeRateLimit(
     `rsvp-submit:${ip}`,

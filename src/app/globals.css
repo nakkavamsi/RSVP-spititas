@@ -591,6 +591,43 @@ input[type="checkbox"]:focus {
   width: 100%;
 }
 
+.cta-disabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  opacity: 0.85;
+  pointer-events: none;
+  cursor: default;
+}
+
+.closed-panel {
+  margin-top: 1.25rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  max-width: 36rem;
+}
+
+.closed-kicker {
+  margin: 0 0 0.55rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  color: var(--gold-bright);
+}
+
+.closed-panel p:last-child {
+  margin: 0;
+  color: var(--muted);
+}
+
+.danger-btn {
+  border-color: rgba(255, 180, 180, 0.45);
+  color: var(--danger);
+}
+
 .sample-banner {
   margin-top: 0.9rem;
   padding: 0.7rem 0.85rem;

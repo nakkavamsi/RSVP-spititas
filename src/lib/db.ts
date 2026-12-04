@@ -3,22 +3,30 @@ import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-let pool: pg.Pool | undefined;
-let local: Promise<PGlite> | undefined;
+
+type DbGlobal = {
+  __rsvpPgPool?: pg.Pool;
+  __rsvpPglite?: Promise<PGlite>;
+};
+
+const dbGlobal = globalThis as typeof globalThis & DbGlobal;
 
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
-    pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    return (await pool.query(text, params)).rows as T[];
+    dbGlobal.__rsvpPgPool ??= new pg.Pool({
+      connectionString: databaseUrl,
+      max: 5,
+    });
+    return (await dbGlobal.__rsvpPgPool.query(text, params)).rows as T[];
   }
-  local ??= startLocal().catch((error: unknown) => {
-    local = undefined;
+  dbGlobal.__rsvpPglite ??= startLocal().catch((error: unknown) => {
+    dbGlobal.__rsvpPglite = undefined;
     throw error;
   });
-  return (await (await local).query<T>(text, params)).rows;
+  return (await (await dbGlobal.__rsvpPglite).query<T>(text, params)).rows;
 }
 
 async function startLocal(): Promise<PGlite> {

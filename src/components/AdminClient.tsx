@@ -42,6 +42,19 @@ export function AdminClient({ adminConfigured }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [emailing, setEmailing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [publicSiteOpen, setPublicSiteOpen] = useState(true);
+  const [togglingSite, setTogglingSite] = useState(false);
+
+  const loadSiteStatus = useCallback(async () => {
+    const response = await fetch("/api/admin/site-status");
+    if (response.status === 401) {
+      setAuthed(false);
+      return;
+    }
+    if (!response.ok) return;
+    const payload = (await response.json()) as { publicSiteOpen?: boolean };
+    setPublicSiteOpen(payload.publicSiteOpen !== false);
+  }, []);
 
   const loadRows = useCallback(async () => {
     setLoading(true);
@@ -66,10 +79,11 @@ export function AdminClient({ adminConfigured }: Props) {
         }
         return kept;
       });
+      await loadSiteStatus();
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadSiteStatus]);
 
   useEffect(() => {
     void loadRows();
@@ -253,6 +267,41 @@ export function AdminClient({ adminConfigured }: Props) {
     }
   }
 
+  async function onTogglePublicSite() {
+    const nextOpen = !publicSiteOpen;
+    const confirmLabel = nextOpen
+      ? "Reopen the public RSVP form for residents?"
+      : "Close the public RSVP form? Residents will see that online RSVP is closed, and new submissions will be blocked until you reopen it.";
+    if (!window.confirm(confirmLabel)) return;
+
+    setTogglingSite(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/admin/site-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publicSiteOpen: nextOpen }),
+      });
+      const payload = (await response.json()) as {
+        error?: string;
+        publicSiteOpen?: boolean;
+      };
+      if (!response.ok) {
+        setError(payload.error || "Could not update public site status.");
+        return;
+      }
+      setPublicSiteOpen(payload.publicSiteOpen !== false);
+      setNotice(
+        payload.publicSiteOpen === false
+          ? "Public RSVP form is closed. Reopen anytime from admin."
+          : "Public RSVP form is open again.",
+      );
+    } finally {
+      setTogglingSite(false);
+    }
+  }
+
   if (!authed) {
     return (
       <div className="admin-shell">
@@ -308,11 +357,25 @@ export function AdminClient({ adminConfigured }: Props) {
           <p>
             {rows.length} responses · {totalGuests} guests
             {selectedCount > 0 ? ` · ${selectedCount} selected` : ""}
+            {" · "}
+            Public form: {publicSiteOpen ? "open" : "closed"}
           </p>
         </div>
         <div className="admin-actions">
           <button type="button" className="ghost-btn" onClick={goHome}>
             Home
+          </button>
+          <button
+            type="button"
+            className={publicSiteOpen ? "ghost-btn danger-btn" : "submit-btn"}
+            onClick={onTogglePublicSite}
+            disabled={togglingSite}
+          >
+            {togglingSite
+              ? "Updating…"
+              : publicSiteOpen
+                ? "Close public RSVP"
+                : "Reopen public RSVP"}
           </button>
           <a className="submit-btn" href="/api/admin/csv">
             Download CSV

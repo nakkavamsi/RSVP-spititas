@@ -2,11 +2,13 @@ import Image from "next/image";
 import { RsvpForm } from "@/components/RsvpForm";
 import { Snowfall } from "@/components/Snowfall";
 import { isSampleDataMode } from "@/lib/db";
+import { isPublicSiteOpen } from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
+export default async function HomePage() {
   const sampleMode = isSampleDataMode();
+  const publicSiteOpen = await isPublicSiteOpen();
 
   return (
     <main className="page">
@@ -27,28 +29,62 @@ export default function HomePage() {
             The Polar Express movie starts at 6:00 PM.
           </p>
           <div className="cta-group">
-            <a className="cta" href="#rsvp">
-              RSVP for the evening
-            </a>
+            {publicSiteOpen ? (
+              <a className="cta" href="#rsvp">
+                RSVP for the evening
+              </a>
+            ) : (
+              <p className="cta cta-disabled" role="status">
+                Online RSVP is closed
+              </p>
+            )}
           </div>
         </div>
       </section>
 
       <section className="rsvp-section" id="rsvp" aria-labelledby="rsvp-title">
         <div className="rsvp-intro">
-          <h2 id="rsvp-title">Save your spot</h2>
-          <p>
-            Tell us who’s coming so we can plan cocoa, seating, food coupons,
-            and movie audio for the neighborhood.
-          </p>
+          <h2 id="rsvp-title">
+            {publicSiteOpen ? "Save your spot" : "RSVPs are closed"}
+          </h2>
+          {publicSiteOpen ? (
+            <p>
+              Tell us who’s coming so we can plan cocoa, seating, food coupons,
+              and movie audio for the neighborhood.
+            </p>
+          ) : (
+            <p>
+              The public RSVP form is temporarily closed by the organizers.
+              You can still reach the social committee if you need help.
+            </p>
+          )}
           {sampleMode ? (
             <p className="sample-banner">
               Running on sample data locally until the published Postgres
               database is attached.
             </p>
           ) : null}
+          {!publicSiteOpen ? (
+            <p className="sample-banner" role="status">
+              Online submissions are paused. Organizers can reopen the form from
+              the admin page anytime.
+            </p>
+          ) : null}
         </div>
-        <RsvpForm />
+        {publicSiteOpen ? (
+          <RsvpForm />
+        ) : (
+          <div className="closed-panel" role="status">
+            <p className="closed-kicker">Public form offline</p>
+            <p>
+              Email{" "}
+              <a href="mailto:spiritasranch.socialcommittee@gmail.com">
+                spiritasranch.socialcommittee@gmail.com
+              </a>{" "}
+              with questions about the Winter Holiday Night.
+            </p>
+          </div>
+        )}
       </section>
 
       <footer className="site-footer">
