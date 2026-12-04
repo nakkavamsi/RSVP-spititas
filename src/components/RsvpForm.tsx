@@ -229,13 +229,15 @@ export function RsvpForm() {
   if (done) {
     return (
       <div className="confirm-panel reveal" role="status">
-        <p className="confirm-kicker">You’re on the list</p>
-        <h3>See you Saturday night</h3>
+        <p className="confirm-kicker">RSVP successful</p>
+        <h3>You’re all set</h3>
         <p>
-          Thanks for RSVPing to the Spiritas Ranch Winter Holiday Event. Bring
-          neighbors, settle in for The Polar Express at 6:00 PM, and enjoy hot
-          chocolate under the lights. We’ll have your food coupons ready at
-          check-in.
+          Your RSVP was submitted successfully for the Spiritas Ranch Winter
+          Holiday Event. Please bring resident proof (such as a resident ID,
+          lease, or utility bill) to pick up your food coupons at check-in.
+        </p>
+        <p>
+          See you Saturday night — The Polar Express starts at 6:00 PM.
         </p>
         <button
           type="button"
