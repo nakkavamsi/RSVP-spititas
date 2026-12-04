@@ -67,13 +67,16 @@ export function normalizeRsvpInput(raw: unknown):
   if (addressUnit.length < 2 || addressUnit.length > 200) {
     return { ok: false, error: "Please enter your address or unit." };
   }
-  if (!email && !phone) {
-    return { ok: false, error: "Please provide an email or phone number." };
+  if (!email) {
+    return { ok: false, error: "Please provide an email address." };
   }
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!phone) {
+    return { ok: false, error: "Please provide a phone number." };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, error: "Please enter a valid email address." };
   }
-  if (phone && !/^[\d\s()+.-]{7,30}$/.test(phone)) {
+  if (!/^[\d\s()+.-]{7,30}$/.test(phone)) {
     return { ok: false, error: "Please enter a valid phone number." };
   }
   if (!Number.isInteger(adults) || adults < 0 || adults > 50) {

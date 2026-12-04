@@ -130,7 +130,7 @@ export function RsvpForm() {
   }
 
   return (
-    <form className="rsvp-form reveal" onSubmit={onSubmit} noValidate>
+    <form className="rsvp-form reveal" onSubmit={onSubmit}>
       <div className="field">
         <label htmlFor="residentName">Resident name</label>
         <input
@@ -164,6 +164,7 @@ export function RsvpForm() {
             name="email"
             type="email"
             autoComplete="email"
+            required
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
           />
@@ -175,12 +176,13 @@ export function RsvpForm() {
             name="phone"
             type="tel"
             autoComplete="tel"
+            required
             value={form.phone}
             onChange={(e) => update("phone", e.target.value)}
           />
         </div>
       </div>
-      <p className="hint">Provide email, phone, or both.</p>
+      <p className="hint">Name, address, email, and phone are required.</p>
 
       <div className="field-grid">
         <div className="field">
