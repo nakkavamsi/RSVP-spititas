@@ -2,8 +2,6 @@ import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-
 type DbGlobal = {
   __rsvpPgPool?: pg.Pool;
   __rsvpPglite?: Promise<PGlite>;
@@ -11,10 +9,21 @@ type DbGlobal = {
 
 const dbGlobal = globalThis as typeof globalThis & DbGlobal;
 
+/**
+ * Read DATABASE_URL at call time via a dynamic key.
+ * Next.js can inline `process.env.DATABASE_URL` at build time; a static empty
+ * value would keep the published app on sample PGlite even when the platform
+ * attaches Postgres at runtime.
+ */
+function getDatabaseUrl(): string {
+  return (process.env["DATABASE_URL"] ?? "").trim();
+}
+
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
+  const databaseUrl = getDatabaseUrl();
   if (databaseUrl !== "") {
     dbGlobal.__rsvpPgPool ??= new pg.Pool({
       connectionString: databaseUrl,
@@ -41,5 +50,5 @@ async function startLocal(): Promise<PGlite> {
 }
 
 export function isSampleDataMode(): boolean {
-  return databaseUrl === "";
+  return getDatabaseUrl() === "";
 }

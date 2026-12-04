@@ -60,8 +60,8 @@ export default async function HomePage() {
           )}
           {sampleMode ? (
             <p className="sample-banner">
-              Running on sample data locally until the published Postgres
-              database is attached.
+              Temporary sample data — Postgres is not connected in this
+              environment.
             </p>
           ) : null}
           {!publicSiteOpen ? (
