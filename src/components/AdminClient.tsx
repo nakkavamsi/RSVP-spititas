@@ -34,6 +34,8 @@ export function AdminClient({ adminConfigured }: Props) {
   const [rows, setRows] = useState<RsvpRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [emailing, setEmailing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadRows = useCallback(async () => {
     setLoading(true);
@@ -90,6 +92,7 @@ export function AdminClient({ adminConfigured }: Props) {
     }
     setClearing(true);
     setError(null);
+    setNotice(null);
     try {
       const response = await fetch("/api/admin/rsvps", { method: "DELETE" });
       if (!response.ok) {
@@ -100,6 +103,36 @@ export function AdminClient({ adminConfigured }: Props) {
       setRows([]);
     } finally {
       setClearing(false);
+    }
+  }
+
+  async function onEmailCsv() {
+    if (
+      !window.confirm(
+        "Email the current RSVP CSV to spiritasranch.socialcommittee@gmail.com?",
+      )
+    ) {
+      return;
+    }
+    setEmailing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/admin/email-csv", { method: "POST" });
+      const payload = (await response.json()) as {
+        error?: string;
+        to?: string;
+        rowCount?: number;
+      };
+      if (!response.ok) {
+        setError(payload.error || "Could not email the CSV.");
+        return;
+      }
+      setNotice(
+        `CSV emailed to ${payload.to ?? "the committee"} (${payload.rowCount ?? 0} rows).`,
+      );
+    } finally {
+      setEmailing(false);
     }
   }
 
@@ -169,6 +202,14 @@ export function AdminClient({ adminConfigured }: Props) {
           <button
             type="button"
             className="ghost-btn"
+            onClick={onEmailCsv}
+            disabled={emailing}
+          >
+            {emailing ? "Emailing…" : "Email CSV"}
+          </button>
+          <button
+            type="button"
+            className="ghost-btn"
             onClick={onClearData}
             disabled={clearing || rows.length === 0}
           >
@@ -183,6 +224,11 @@ export function AdminClient({ adminConfigured }: Props) {
       {error ? (
         <p className="form-error" role="alert">
           {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="hint" role="status">
+          {notice}
         </p>
       ) : null}
 

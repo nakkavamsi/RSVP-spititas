@@ -18,5 +18,6 @@ Admin login requires `RSVP_ADMIN_PASSWORD` in the environment. When it is unset,
 - Declares Postgres via `cursor-app.json`
 - Admin password from secret `RSVP_ADMIN_PASSWORD`
 - Organizer CSV download at `/admin`
+- Admin **Email CSV** sends the stored RSVP list to `spiritasranch.socialcommittee@gmail.com` when `RESEND_API_KEY` is set (optional `RESEND_FROM_EMAIL`, `RSVP_NOTIFY_EMAIL`)
 
 # push helper removed; use git push with granted access
