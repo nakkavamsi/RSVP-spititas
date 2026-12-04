@@ -277,9 +277,10 @@ a {
 }
 
 .pack-option {
+  position: relative;
   display: grid;
   gap: 0.2rem;
-  padding: 0.85rem 0.95rem;
+  padding: 0.85rem 0.95rem 0.85rem 2.35rem;
   border-radius: 0.9rem;
   border: 1px solid rgba(220, 236, 255, 0.16);
   background: rgba(4, 12, 28, 0.4);
@@ -288,8 +289,10 @@ a {
 
 .pack-option input {
   position: absolute;
-  opacity: 0;
-  pointer-events: none;
+  left: 0.85rem;
+  top: 1.05rem;
+  width: auto;
+  margin: 0;
 }
 
 .pack-option.selected {
@@ -305,6 +308,14 @@ a {
 .pack-detail {
   color: var(--muted);
   font-size: 0.92rem;
+}
+
+.field.accent-indian,
+.field.accent-quesadilla,
+.field.accent-hotdog,
+.field.accent-treat,
+.field.accent-beverage {
+  padding-left: 0.65rem;
 }
 
 .accent-indian {
@@ -575,7 +586,12 @@ textarea:focus {
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 860px;
+  min-width: 1280px;
+}
+
+td:nth-child(8) {
+  min-width: 12rem;
+  white-space: normal;
 }
 
 th,
