@@ -37,6 +37,27 @@ export type RsvpInput = {
   website?: string;
 } & FoodSelection;
 
+/** Example shown in the form placeholder/helper. */
+export const ADDRESS_EXAMPLE = "123 Oak St, Little Elm, TX";
+
+export const ADDRESS_FORMAT_HINT =
+  "House number, street, city, state — e.g. 123 Oak St, Little Elm, TX";
+
+export const ADDRESS_FORMAT_ERROR =
+  "Please enter your address as house number, street, city, state (example: 123 Oak St, Little Elm, TX).";
+
+/**
+ * Practical single-line address: house # → street → city → state
+ * (optional ZIP). Example: "123 Oak St, Dallas, TX" or "... TX 75068".
+ */
+export function isValidResidentAddress(value: string): boolean {
+  const address = value.trim();
+  if (address.length < 12 || address.length > 200) return false;
+  return /^\d+[A-Za-z]?\s+[^,]+,\s*[^,]+,\s*[A-Za-z]{2}(?:\s+\d{5}(?:-\d{4})?)?\.?$/.test(
+    address,
+  );
+}
+
 export function normalizeRsvpInput(raw: unknown):
   | { ok: true; data: RsvpInput }
   | { ok: false; error: string } {
@@ -82,17 +103,10 @@ export function normalizeRsvpInput(raw: unknown):
       error: "Please enter both first and last name.",
     };
   }
-  if (addressUnit.length < 8 || addressUnit.length > 200) {
+  if (!isValidResidentAddress(addressUnit)) {
     return {
       ok: false,
-      error: "Please enter your full address (street and lot/unit or city).",
-    };
-  }
-  const addressParts = addressUnit.split(/[\s,]+/).filter(Boolean);
-  if (addressParts.length < 2) {
-    return {
-      ok: false,
-      error: "Please enter your full address (street and lot/unit or city).",
+      error: ADDRESS_FORMAT_ERROR,
     };
   }
   if (!email) {

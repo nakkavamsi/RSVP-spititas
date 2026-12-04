@@ -8,6 +8,12 @@ import {
   PACK_LIMITS,
   TOTAL_PACKAGE_LIMIT,
 } from "@/lib/inventory-limits";
+import {
+  ADDRESS_EXAMPLE,
+  ADDRESS_FORMAT_ERROR,
+  ADDRESS_FORMAT_HINT,
+  isValidResidentAddress,
+} from "@/lib/rsvp";
 
 type FormState = {
   residentName: string;
@@ -185,14 +191,8 @@ export function RsvpForm() {
       setError("Please enter your resident full name (first and last name).");
       return;
     }
-    const addressText = form.addressUnit.trim();
-    if (
-      addressText.length < 8 ||
-      addressText.split(/[\s,]+/).filter(Boolean).length < 2
-    ) {
-      setError(
-        "Please enter your full address (street and lot/unit or city).",
-      );
+    if (!isValidResidentAddress(form.addressUnit)) {
+      setError(ADDRESS_FORMAT_ERROR);
       return;
     }
     if (
@@ -328,10 +328,12 @@ export function RsvpForm() {
           autoComplete="street-address"
           required
           aria-required="true"
-          placeholder="Street, lot/unit, Little Elm"
+          placeholder={ADDRESS_EXAMPLE}
+          title={ADDRESS_FORMAT_HINT}
           value={form.addressUnit}
           onChange={(e) => update("addressUnit", e.target.value)}
         />
+        <p className="hint">{ADDRESS_FORMAT_HINT}</p>
       </div>
 
       <div className="field-grid">
@@ -377,9 +379,9 @@ export function RsvpForm() {
         </div>
       </div>
       <p className="hint">
-        Full name (first and last), full address, a valid email
-        (name@xxxx.com), and a 10-digit phone are all required. Each resident
-        full name can only be used once.
+        Full name (first and last), address as house number → street → city →
+        state, a valid email (name@xxxx.com), and a 10-digit phone are all
+        required. Each resident full name can only be used once.
       </p>
 
       <div className="field-grid">
