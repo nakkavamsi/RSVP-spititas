@@ -337,7 +337,8 @@ export function RsvpForm() {
       </div>
       <p className="hint">
         Full name (first and last), full address, a valid email
-        (name@xxxx.com), and a 10-digit phone are all required.
+        (name@xxxx.com), and a 10-digit phone are all required. Each resident
+        full name can only be used once.
       </p>
 
       <div className="field-grid">

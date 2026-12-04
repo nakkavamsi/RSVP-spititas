@@ -46,6 +46,22 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
   try {
+    const existing = await sql<{ id: number | string }>(
+      `select id from rsvps
+       where lower(resident_name) = lower($1)
+       limit 1`,
+      [data.residentName],
+    );
+    if (existing.length > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "This resident full name is already reserved. Please use a different name or contact the organizers if you already RSVP’d.",
+        },
+        { status: 409 },
+      );
+    }
+
     const usage = await loadInventoryUsage();
     const stock = isSelectionAvailable(usage, {
       foodMode: data.foodMode,
@@ -89,6 +105,16 @@ export async function POST(request: Request) {
     );
     return NextResponse.json({ ok: true, id: rows[0]?.id ?? null });
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/unique|duplicate/i.test(message)) {
+      return NextResponse.json(
+        {
+          error:
+            "This resident full name is already reserved. Please use a different name or contact the organizers if you already RSVP’d.",
+        },
+        { status: 409 },
+      );
+    }
     console.error("rsvp insert failed", error);
     return NextResponse.json(
       { error: "Could not save your RSVP. Please try again." },

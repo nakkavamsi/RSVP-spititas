@@ -45,7 +45,11 @@ export function normalizeRsvpInput(raw: unknown):
   }
   const body = raw as Record<string, unknown>;
 
-  const residentName = String(body.residentName ?? "").trim();
+  const nameParts = String(body.residentName ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const residentName = nameParts.join(" ");
   const addressUnit = String(body.addressUnit ?? "").trim();
   const email = String(body.email ?? "").trim();
   const phoneDigits = String(body.phone ?? "").replace(/\D/g, "");
@@ -67,7 +71,6 @@ export function normalizeRsvpInput(raw: unknown):
       error: "Please enter your resident full name (first and last name).",
     };
   }
-  const nameParts = residentName.split(/\s+/).filter(Boolean);
   if (
     nameParts.length < 2 ||
     nameParts.some((part) => !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(part))
