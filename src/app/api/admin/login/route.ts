@@ -2,12 +2,20 @@ import { NextResponse } from "next/server";
 import {
   SESSION_COOKIE,
   createAdminSessionValue,
+  isAdminConfigured,
   verifyAdminPassword,
 } from "@/lib/admin";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if (!isAdminConfigured()) {
+    return NextResponse.json(
+      { error: "Admin login is not configured." },
+      { status: 503 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

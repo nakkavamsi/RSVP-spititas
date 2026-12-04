@@ -135,12 +135,16 @@ export function toCsv(rows: RsvpRow[]): string {
     "created_at",
   ];
   const escape = (value: unknown) => {
-    const text =
+    let text =
       value === null || value === undefined
         ? ""
         : value instanceof Date
           ? value.toISOString()
           : String(value);
+    // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR).
+    if (/^[\t\r =+\-@]/.test(text)) {
+      text = `'${text}`;
+    }
     if (/[",\n\r]/.test(text)) {
       return `"${text.replace(/"/g, '""')}"`;
     }

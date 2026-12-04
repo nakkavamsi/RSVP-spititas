@@ -11,7 +11,7 @@ env -u DATABASE_URL npm run dev
 
 Without `DATABASE_URL`, the app uses in-memory PGlite and applies `migrations/` automatically.
 
-Local admin mock password (sample-data mode only): `spiritas-local`
+Admin login requires `RSVP_ADMIN_PASSWORD` in the environment. When it is unset, admin access fails closed (no fallback password).
 
 ## Published app
 

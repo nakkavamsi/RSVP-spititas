@@ -24,11 +24,10 @@ type RsvpRow = {
 };
 
 type Props = {
-  sampleMode: boolean;
-  mockPassword: string;
+  adminConfigured: boolean;
 };
 
-export function AdminClient({ sampleMode, mockPassword }: Props) {
+export function AdminClient({ adminConfigured }: Props) {
   const [authed, setAuthed] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -86,10 +85,10 @@ export function AdminClient({ sampleMode, mockPassword }: Props) {
         <form className="admin-login" onSubmit={onLogin}>
           <h1>RSVP admin</h1>
           <p>Enter the shared password to view responses and download CSV.</p>
-          {sampleMode ? (
-            <p className="sample-banner">
-              Sample-data mode: local mock password is{" "}
-              <code>{mockPassword}</code>
+          {!adminConfigured ? (
+            <p className="sample-banner" role="status">
+              Admin login is disabled until the organizer password secret is
+              configured.
             </p>
           ) : null}
           <label htmlFor="adminPassword">Password</label>
@@ -100,13 +99,18 @@ export function AdminClient({ sampleMode, mockPassword }: Props) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            disabled={!adminConfigured}
           />
           {error ? (
             <p className="form-error" role="alert">
               {error}
             </p>
           ) : null}
-          <button type="submit" className="submit-btn">
+          <button
+            type="submit"
+            className="submit-btn"
+            disabled={!adminConfigured}
+          >
             Unlock
           </button>
         </form>
@@ -126,7 +130,6 @@ export function AdminClient({ sampleMode, mockPassword }: Props) {
           <h1>Winter Holiday RSVPs</h1>
           <p>
             {rows.length} responses · {totalGuests} guests
-            {sampleMode ? " · sample-data mode" : ""}
           </p>
         </div>
         <div className="admin-actions">
