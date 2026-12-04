@@ -37,11 +37,11 @@ export type RsvpInput = {
   website?: string;
 } & FoodSelection;
 
-/** Example shown in the form placeholder/helper. */
+/** Example shown in the form placeholder. */
 export const ADDRESS_EXAMPLE = "123 Oak St, Little Elm, TX";
 
 export const ADDRESS_FORMAT_HINT =
-  "House number, street, city, state — e.g. 123 Oak St, Little Elm, TX";
+  "Address now expects house number, street, city, state (example: 123 Oak St, Little Elm, TX)";
 
 export const ADDRESS_FORMAT_ERROR =
   "Please enter your address as house number, street, city, state (example: 123 Oak St, Little Elm, TX).";
