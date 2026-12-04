@@ -33,6 +33,7 @@ export function AdminClient({ adminConfigured }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<RsvpRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   const loadRows = useCallback(async () => {
     setLoading(true);
@@ -77,6 +78,29 @@ export function AdminClient({ adminConfigured }: Props) {
     await fetch("/api/admin/logout", { method: "POST" });
     setAuthed(false);
     setRows([]);
+  }
+
+  async function onClearData() {
+    if (
+      !window.confirm(
+        "Delete all RSVP responses? This cannot be undone.",
+      )
+    ) {
+      return;
+    }
+    setClearing(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/admin/rsvps", { method: "DELETE" });
+      if (!response.ok) {
+        const payload = (await response.json()) as { error?: string };
+        setError(payload.error || "Could not clear responses.");
+        return;
+      }
+      setRows([]);
+    } finally {
+      setClearing(false);
+    }
   }
 
   if (!authed) {
@@ -142,11 +166,25 @@ export function AdminClient({ adminConfigured }: Props) {
           <a className="submit-btn" href="/api/admin/csv">
             Download CSV
           </a>
+          <button
+            type="button"
+            className="ghost-btn"
+            onClick={onClearData}
+            disabled={clearing || rows.length === 0}
+          >
+            {clearing ? "Clearing…" : "Clear all"}
+          </button>
           <button type="button" className="ghost-btn" onClick={onLogout}>
             Sign out
           </button>
         </div>
       </header>
+
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       {loading ? <p className="hint">Loading…</p> : null}
 

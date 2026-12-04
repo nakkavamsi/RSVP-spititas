@@ -20,3 +20,13 @@ export async function GET() {
   );
   return NextResponse.json({ rows });
 }
+
+export async function DELETE() {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  await sql(`delete from rsvps`);
+  await sql(`delete from rate_limits`);
+  return NextResponse.json({ ok: true });
+}
