@@ -132,24 +132,30 @@ export function RsvpForm() {
   return (
     <form className="rsvp-form reveal" onSubmit={onSubmit}>
       <div className="field">
-        <label htmlFor="residentName">Resident name</label>
+        <label htmlFor="residentName">
+          Resident name <span className="req" aria-hidden="true">*</span>
+        </label>
         <input
           id="residentName"
           name="residentName"
           autoComplete="name"
           required
+          aria-required="true"
           value={form.residentName}
           onChange={(e) => update("residentName", e.target.value)}
         />
       </div>
 
       <div className="field">
-        <label htmlFor="addressUnit">Address / unit</label>
+        <label htmlFor="addressUnit">
+          Address / unit <span className="req" aria-hidden="true">*</span>
+        </label>
         <input
           id="addressUnit"
           name="addressUnit"
           autoComplete="street-address"
           required
+          aria-required="true"
           placeholder="Street, lot, or unit"
           value={form.addressUnit}
           onChange={(e) => update("addressUnit", e.target.value)}
@@ -158,31 +164,39 @@ export function RsvpForm() {
 
       <div className="field-grid">
         <div className="field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">
+            Email <span className="req" aria-hidden="true">*</span>
+          </label>
           <input
             id="email"
             name="email"
             type="email"
             autoComplete="email"
             required
+            aria-required="true"
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
           />
         </div>
         <div className="field">
-          <label htmlFor="phone">Phone</label>
+          <label htmlFor="phone">
+            Phone <span className="req" aria-hidden="true">*</span>
+          </label>
           <input
             id="phone"
             name="phone"
             type="tel"
             autoComplete="tel"
             required
+            aria-required="true"
             value={form.phone}
             onChange={(e) => update("phone", e.target.value)}
           />
         </div>
       </div>
-      <p className="hint">Name, address, email, and phone are required.</p>
+      <p className="hint">
+        Name, address, email, and phone are all required.
+      </p>
 
       <div className="field-grid">
         <div className="field">
