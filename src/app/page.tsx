@@ -18,8 +18,13 @@ export default function HomePage() {
           <p className="brand">Spiritas Ranch</p>
           <h1>Winter Holiday Night</h1>
           <p className="support">
-            Saturday, December 12 · 5:00–9:00 PM · lots across the Amenity
-            Center
+            Saturday, December 12 · 5:00–9:00 PM
+            <span className="support-break" aria-hidden="true" />
+            Lots across the Amenity Center · Little Elm
+          </p>
+          <p className="support-note">
+            Outdoor movie, kid games, hot chocolate, and food for neighbors.
+            The Polar Express starts at 6:00 PM.
           </p>
           <div className="cta-group">
             <a className="cta" href="#rsvp">
@@ -29,21 +34,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="details" aria-labelledby="details-title">
-        <h2 id="details-title">An evening under the lights</h2>
-        <p>
-          Outdoor movie, kid games, hot chocolate, and food &amp; drinks for
-          Spiritas Ranch neighbors in Little Elm. The Polar Express starts at
-          6:00 PM.
-        </p>
-      </section>
-
       <section className="rsvp-section" id="rsvp" aria-labelledby="rsvp-title">
         <div className="rsvp-intro">
           <h2 id="rsvp-title">Save your spot</h2>
           <p>
-            Tell us who’s coming so we can plan cocoa, seating, and movie
-            audio for the neighborhood.
+            Tell us who’s coming so we can plan cocoa, seating, food coupons,
+            and movie audio for the neighborhood.
           </p>
           {sampleMode ? (
             <p className="sample-banner">
