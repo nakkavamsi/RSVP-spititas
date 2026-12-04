@@ -59,11 +59,13 @@ export function RsvpForm() {
     );
   }, [form.mealIndian, form.mealQuesadilla, form.mealHotDog]);
 
+  const manualTreats = Number(form.treatCount || 0);
+  const manualDrinks = Number(form.beverageCount || 0);
+  const mealsOver = manualMeals > 2;
+  const treatsOver = manualTreats > 1;
+  const drinksOver = manualDrinks > 1;
   const manualOverLimit =
-    form.foodMode === "manual" &&
-    (manualMeals > 2 ||
-      Number(form.treatCount || 0) > 1 ||
-      Number(form.beverageCount || 0) > 1);
+    form.foodMode === "manual" && (mealsOver || treatsOver || drinksOver);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -356,9 +358,16 @@ export function RsvpForm() {
               </div>
             </div>
             <p className={manualOverLimit ? "form-error" : "hint"}>
-              Meals selected: {manualMeals} / 2
+              Meals {manualMeals}/2 · Treats {manualTreats}/1 · Drinks{" "}
+              {manualDrinks}/1
               {manualOverLimit
-                ? " — over the family limit; adjust before submitting."
+                ? ` — ${[
+                    mealsOver ? "meals" : null,
+                    treatsOver ? "treats" : null,
+                    drinksOver ? "drinks" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")} over the family limit; adjust before submitting.`
                 : ""}
             </p>
           </div>
