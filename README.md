@@ -18,3 +18,5 @@ Local admin mock password (sample-data mode only): `spiritas-local`
 - Declares Postgres via `cursor-app.json`
 - Admin password from secret `RSVP_ADMIN_PASSWORD`
 - Organizer CSV download at `/admin`
+
+# push helper removed; use git push with granted access
