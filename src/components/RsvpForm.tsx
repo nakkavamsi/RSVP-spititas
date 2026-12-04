@@ -79,6 +79,26 @@ function firstAvailablePack(
   return open?.pack ?? "";
 }
 
+/** Digits only — no decimals, signs, or exponents. */
+function wholeNumberInput(raw: string): string {
+  return raw.replace(/\D/g, "");
+}
+
+function blockNonWholeNumberKeys(
+  event: { key: string; preventDefault: () => void },
+) {
+  if (
+    event.key === "." ||
+    event.key === "," ||
+    event.key === "e" ||
+    event.key === "E" ||
+    event.key === "+" ||
+    event.key === "-"
+  ) {
+    event.preventDefault();
+  }
+}
+
 export function RsvpForm() {
   const [form, setForm] = useState<FormState>(initial);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +108,19 @@ export function RsvpForm() {
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function updateWholeNumber<
+    K extends
+      | "adults"
+      | "children"
+      | "mealIndian"
+      | "mealQuesadilla"
+      | "mealHotDog"
+      | "treatCount"
+      | "beverageCount",
+  >(key: K, raw: string) {
+    update(key, wholeNumberInput(raw));
   }
 
   async function refreshInventory() {
@@ -348,11 +381,14 @@ export function RsvpForm() {
             id="adults"
             name="adults"
             type="number"
+            inputMode="numeric"
             min={0}
             max={50}
+            step={1}
             required
             value={form.adults}
-            onChange={(e) => update("adults", e.target.value)}
+            onChange={(e) => updateWholeNumber("adults", e.target.value)}
+            onKeyDown={blockNonWholeNumberKeys}
           />
         </div>
         <div className="field">
@@ -361,11 +397,14 @@ export function RsvpForm() {
             id="children"
             name="children"
             type="number"
+            inputMode="numeric"
             min={0}
             max={50}
+            step={1}
             required
             value={form.children}
-            onChange={(e) => update("children", e.target.value)}
+            onChange={(e) => updateWholeNumber("children", e.target.value)}
+            onKeyDown={blockNonWholeNumberKeys}
           />
         </div>
       </div>
@@ -521,11 +560,14 @@ export function RsvpForm() {
                 <input
                   id="mealIndian"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={Math.min(2, loose?.mealIndian ?? 2)}
+                  step={1}
                   value={form.mealIndian}
                   disabled={(loose?.mealIndian ?? 1) <= 0}
-                  onChange={(e) => update("mealIndian", e.target.value)}
+                  onChange={(e) => updateWholeNumber("mealIndian", e.target.value)}
+                  onKeyDown={blockNonWholeNumberKeys}
                 />
               </div>
               <div className="field accent-quesadilla">
@@ -542,11 +584,16 @@ export function RsvpForm() {
                 <input
                   id="mealQuesadilla"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={Math.min(2, loose?.mealQuesadilla ?? 2)}
+                  step={1}
                   value={form.mealQuesadilla}
                   disabled={(loose?.mealQuesadilla ?? 1) <= 0}
-                  onChange={(e) => update("mealQuesadilla", e.target.value)}
+                  onChange={(e) =>
+                    updateWholeNumber("mealQuesadilla", e.target.value)
+                  }
+                  onKeyDown={blockNonWholeNumberKeys}
                 />
               </div>
               <div className="field accent-hotdog">
@@ -563,11 +610,14 @@ export function RsvpForm() {
                 <input
                   id="mealHotDog"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={Math.min(2, loose?.mealHotDog ?? 2)}
+                  step={1}
                   value={form.mealHotDog}
                   disabled={(loose?.mealHotDog ?? 1) <= 0}
-                  onChange={(e) => update("mealHotDog", e.target.value)}
+                  onChange={(e) => updateWholeNumber("mealHotDog", e.target.value)}
+                  onKeyDown={blockNonWholeNumberKeys}
                 />
               </div>
               <div className="field accent-treat">
@@ -584,11 +634,14 @@ export function RsvpForm() {
                 <input
                   id="treatCount"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={Math.min(1, loose?.treatCount ?? 1)}
+                  step={1}
                   value={form.treatCount}
                   disabled={(loose?.treatCount ?? 1) <= 0}
-                  onChange={(e) => update("treatCount", e.target.value)}
+                  onChange={(e) => updateWholeNumber("treatCount", e.target.value)}
+                  onKeyDown={blockNonWholeNumberKeys}
                 />
               </div>
               <div className="field accent-beverage">
@@ -605,11 +658,16 @@ export function RsvpForm() {
                 <input
                   id="beverageCount"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={Math.min(1, loose?.beverageCount ?? 1)}
+                  step={1}
                   value={form.beverageCount}
                   disabled={(loose?.beverageCount ?? 1) <= 0}
-                  onChange={(e) => update("beverageCount", e.target.value)}
+                  onChange={(e) =>
+                    updateWholeNumber("beverageCount", e.target.value)
+                  }
+                  onKeyDown={blockNonWholeNumberKeys}
                 />
               </div>
             </div>

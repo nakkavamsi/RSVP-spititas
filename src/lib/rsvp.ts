@@ -55,8 +55,10 @@ export function normalizeRsvpInput(raw: unknown):
   const phoneDigits = String(body.phone ?? "").replace(/\D/g, "");
   const notes = String(body.notes ?? "").trim();
   const website = String(body.website ?? "").trim();
-  const adults = Number(body.adults);
-  const children = Number(body.children);
+  const adultsRaw = String(body.adults ?? "").trim();
+  const childrenRaw = String(body.children ?? "").trim();
+  const adults = /^\d+$/.test(adultsRaw) ? Number(adultsRaw) : NaN;
+  const children = /^\d+$/.test(childrenRaw) ? Number(childrenRaw) : NaN;
   const stayingForMovie =
     body.stayingForMovie === true ||
     body.stayingForMovie === "yes" ||
@@ -115,12 +117,15 @@ export function normalizeRsvpInput(raw: unknown):
   }
   const phone = phoneDigits;
   if (!Number.isInteger(adults) || adults < 0 || adults > 50) {
-    return { ok: false, error: "Adults must be a whole number from 0 to 50." };
+    return {
+      ok: false,
+      error: "Adults must be a whole number from 0 to 50 (no decimals).",
+    };
   }
   if (!Number.isInteger(children) || children < 0 || children > 50) {
     return {
       ok: false,
-      error: "Children must be a whole number from 0 to 50.",
+      error: "Children must be a whole number from 0 to 50 (no decimals).",
     };
   }
   if (adults + children < 1) {

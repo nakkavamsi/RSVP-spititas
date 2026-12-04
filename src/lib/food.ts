@@ -88,7 +88,10 @@ export function summarizeFood(row: {
 }
 
 function asCount(value: unknown, max: number): number | null {
-  const n = Number(value);
+  const raw = String(value ?? "").trim();
+  // Reject decimals and non-digit strings (e.g. "1.5", "1e2").
+  if (!/^\d+$/.test(raw)) return null;
+  const n = Number(raw);
   if (!Number.isInteger(n) || n < 0 || n > max) return null;
   return n;
 }
@@ -141,7 +144,8 @@ export function normalizeFoodSelection(body: Record<string, unknown>):
   ) {
     return {
       ok: false,
-      error: "Food counts must be whole numbers within the family limits.",
+      error:
+        "Food counts must be whole numbers within the family limits (no decimals).",
     };
   }
 
