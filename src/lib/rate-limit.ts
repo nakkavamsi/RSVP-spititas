@@ -9,11 +9,23 @@ type RateRow = {
   window_started_at: string | Date;
 };
 
+/** Drop rows whose windows have fully expired so the table cannot grow without bound. */
+async function pruneExpiredRateLimits(windowMs: number): Promise<void> {
+  const retentionMs = Math.max(windowMs, 60 * 60 * 1000);
+  const cutoff = new Date(Date.now() - retentionMs);
+  await sql(
+    `delete from rate_limits where window_started_at <= $1::timestamptz`,
+    [cutoff.toISOString()],
+  );
+}
+
 export async function consumeRateLimit(
   bucketKey: string,
   limit: number,
   windowMs: number,
 ): Promise<RateLimitResult> {
+  await pruneExpiredRateLimits(windowMs);
+
   const windowStartCutoff = new Date(Date.now() - windowMs);
   const rows = await sql<RateRow>(
     `insert into rate_limits (bucket_key, hit_count, window_started_at)
