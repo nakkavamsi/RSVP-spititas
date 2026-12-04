@@ -85,6 +85,24 @@ export default async function HomePage() {
             </p>
           </div>
         )}
+
+        <figure className="rsvp-qr-panel">
+          <Image
+            src="/spiritas-rsvp-qr.png"
+            alt="QR code that opens the Spiritas Ranch Winter Holiday RSVP page"
+            width={1024}
+            height={1024}
+            className="rsvp-qr-image"
+            priority={false}
+          />
+          <figcaption>
+            Scan to open the RSVP page, or{" "}
+            <a href="/spiritas-rsvp-qr.png" download="spiritas-rsvp-qr.png">
+              download this QR image
+            </a>{" "}
+            to share with neighbors.
+          </figcaption>
+        </figure>
       </section>
 
       <footer className="site-footer">
