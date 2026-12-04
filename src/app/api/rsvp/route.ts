@@ -6,7 +6,11 @@ import {
   loadInventoryUsage,
 } from "@/lib/inventory";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { normalizeRsvpInput } from "@/lib/rsvp";
+import {
+  ADDRESS_ALREADY_RESERVED_ERROR,
+  NAME_ALREADY_RESERVED_ERROR,
+  normalizeRsvpInput,
+} from "@/lib/rsvp";
 
 export const runtime = "nodejs";
 
@@ -46,18 +50,28 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
   try {
-    const existing = await sql<{ id: number | string }>(
+    const existingName = await sql<{ id: number | string }>(
       `select id from rsvps
        where lower(resident_name) = lower($1)
        limit 1`,
       [data.residentName],
     );
-    if (existing.length > 0) {
+    if (existingName.length > 0) {
       return NextResponse.json(
-        {
-          error:
-            "This resident full name is already reserved. Please use a different name or contact the organizers if you already RSVP’d.",
-        },
+        { error: NAME_ALREADY_RESERVED_ERROR },
+        { status: 409 },
+      );
+    }
+
+    const existingAddress = await sql<{ id: number | string }>(
+      `select id from rsvps
+       where lower(address_unit) = lower($1)
+       limit 1`,
+      [data.addressUnit],
+    );
+    if (existingAddress.length > 0) {
+      return NextResponse.json(
+        { error: ADDRESS_ALREADY_RESERVED_ERROR },
         { status: 409 },
       );
     }
@@ -106,12 +120,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, id: rows[0]?.id ?? null });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (/unique|duplicate/i.test(message)) {
+    if (/rsvps_address_unit_lower_uidx/i.test(message)) {
       return NextResponse.json(
-        {
-          error:
-            "This resident full name is already reserved. Please use a different name or contact the organizers if you already RSVP’d.",
-        },
+        { error: ADDRESS_ALREADY_RESERVED_ERROR },
+        { status: 409 },
+      );
+    }
+    if (
+      /rsvps_resident_name_lower_uidx/i.test(message) ||
+      /unique|duplicate/i.test(message)
+    ) {
+      return NextResponse.json(
+        { error: NAME_ALREADY_RESERVED_ERROR },
         { status: 409 },
       );
     }

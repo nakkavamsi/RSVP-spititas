@@ -47,16 +47,34 @@ export const ADDRESS_FORMAT_ERROR =
   "Please enter your address as house number, street, city, state (example: 123 Oak St, Little Elm, TX).";
 
 /**
+ * Normalize house # → street → city → state for storage and duplicate checks:
+ * trim, collapse whitespace, tidy comma spacing, drop a trailing period.
+ */
+export function normalizeResidentAddress(value: string): string {
+  return value
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/\s*,\s*/g, ", ")
+    .replace(/\.$/, "");
+}
+
+/**
  * Practical single-line address: house # → street → city → state
  * (optional ZIP). Example: "123 Oak St, Dallas, TX" or "... TX 75068".
  */
 export function isValidResidentAddress(value: string): boolean {
-  const address = value.trim();
+  const address = normalizeResidentAddress(value);
   if (address.length < 12 || address.length > 200) return false;
-  return /^\d+[A-Za-z]?\s+[^,]+,\s*[^,]+,\s*[A-Za-z]{2}(?:\s+\d{5}(?:-\d{4})?)?\.?$/.test(
+  return /^\d+[A-Za-z]?\s+[^,]+,\s*[^,]+,\s*[A-Za-z]{2}(?:\s+\d{5}(?:-\d{4})?)?$/.test(
     address,
   );
 }
+
+export const ADDRESS_ALREADY_RESERVED_ERROR =
+  "This address is already reserved. Please use a different address or contact the organizers if you already RSVP’d.";
+
+export const NAME_ALREADY_RESERVED_ERROR =
+  "This resident full name is already reserved. Please use a different name or contact the organizers if you already RSVP’d.";
 
 export function normalizeRsvpInput(raw: unknown):
   | { ok: true; data: RsvpInput }
@@ -71,7 +89,9 @@ export function normalizeRsvpInput(raw: unknown):
     .split(/\s+/)
     .filter(Boolean);
   const residentName = nameParts.join(" ");
-  const addressUnit = String(body.addressUnit ?? "").trim();
+  const addressUnit = normalizeResidentAddress(
+    String(body.addressUnit ?? ""),
+  );
   const email = String(body.email ?? "").trim();
   const phoneDigits = String(body.phone ?? "").replace(/\D/g, "");
   const notes = String(body.notes ?? "").trim();
