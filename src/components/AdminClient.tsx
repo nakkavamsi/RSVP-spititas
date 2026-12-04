@@ -113,6 +113,9 @@ export function AdminClient({ adminConfigured }: Props) {
           >
             Unlock
           </button>
+          <a className="ghost-btn" href="/">
+            Home
+          </a>
         </form>
       </div>
     );
@@ -133,6 +136,9 @@ export function AdminClient({ adminConfigured }: Props) {
           </p>
         </div>
         <div className="admin-actions">
+          <a className="ghost-btn" href="/">
+            Home
+          </a>
           <a className="submit-btn" href="/api/admin/csv">
             Download CSV
           </a>

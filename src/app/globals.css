@@ -504,6 +504,9 @@ textarea:focus {
 }
 
 .ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-top: 1rem;
   border: 1px solid var(--line);
   background: transparent;
@@ -512,6 +515,11 @@ textarea:focus {
   padding: 0.7rem 1.1rem;
   font: inherit;
   cursor: pointer;
+  text-decoration: none;
+}
+
+.admin-login .ghost-btn {
+  width: 100%;
 }
 
 .sample-banner {
