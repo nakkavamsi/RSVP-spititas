@@ -204,7 +204,11 @@ export function AdminClient({ adminConfigured }: Props) {
     setError(null);
     setNotice(null);
     try {
-      const response = await fetch("/api/admin/rsvps", { method: "DELETE" });
+      const response = await fetch("/api/admin/rsvps", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clearAll: true }),
+      });
       if (!response.ok) {
         const payload = (await response.json()) as { error?: string };
         setError(payload.error || "Could not clear responses.");

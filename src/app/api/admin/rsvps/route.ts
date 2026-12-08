@@ -5,10 +5,13 @@ import type { RsvpRow } from "@/lib/rsvp";
 
 export const runtime = "nodejs";
 
-function parseDeleteIds(body: unknown): number[] | null {
-  if (!body || typeof body !== "object") return null;
-  const raw = (body as { ids?: unknown }).ids;
-  if (!Array.isArray(raw)) return null;
+async function clearAllRsvps() {
+  await sql(`delete from rsvps`);
+  await sql(`delete from rate_limits`);
+}
+
+function parseDeleteIds(raw: unknown): number[] | "invalid" {
+  if (!Array.isArray(raw)) return "invalid";
 
   const ids: number[] = [];
   const seen = new Set<number>();
@@ -42,23 +45,45 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  let body: unknown = null;
   const text = await request.text();
-  if (text.trim() !== "") {
-    try {
-      body = JSON.parse(text) as unknown;
-    } catch {
-      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-    }
+
+  // Empty body keeps the existing Clear all button behavior.
+  if (text.trim() === "") {
+    await clearAllRsvps();
+    return NextResponse.json({ ok: true });
   }
 
-  const ids = parseDeleteIds(body);
+  let body: unknown;
+  try {
+    body = JSON.parse(text) as unknown;
+  } catch {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
 
-  // No body (or no ids field) keeps the existing "clear all" admin action.
-  if (ids === null) {
-    await sql(`delete from rsvps`);
-    await sql(`delete from rate_limits`);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+
+  const record = body as { clearAll?: unknown; ids?: unknown };
+
+  if (record.clearAll === true) {
+    await clearAllRsvps();
     return NextResponse.json({ ok: true });
+  }
+
+  if (!Object.prototype.hasOwnProperty.call(record, "ids")) {
+    return NextResponse.json(
+      { error: "Provide ids to delete, or clearAll to remove every RSVP." },
+      { status: 400 },
+    );
+  }
+
+  const ids = parseDeleteIds(record.ids);
+  if (ids === "invalid") {
+    return NextResponse.json(
+      { error: "ids must be an array of RSVP ids." },
+      { status: 400 },
+    );
   }
 
   if (ids.length === 0) {

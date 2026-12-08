@@ -57,8 +57,10 @@ type InventorySnapshot = {
   itemsRemaining: ItemRemaining;
   looseRemaining: ItemRemaining;
   looseAvailable: boolean;
-  formChallenge?: string;
+  formTicket?: string;
   formIssuedAt?: number;
+  /** @deprecated Prefer formTicket (single-use DB ticket). */
+  formChallenge?: string;
 };
 
 const initial: FormState = {
@@ -107,7 +109,7 @@ export function RsvpForm() {
   const [alreadyRegistered, setAlreadyRegistered] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [inventory, setInventory] = useState<InventorySnapshot | null>(null);
-  const [formChallenge, setFormChallenge] = useState("");
+  const [formTicket, setFormTicket] = useState("");
   const [formIssuedAt, setFormIssuedAt] = useState(0);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -135,8 +137,9 @@ export function RsvpForm() {
       if (!response.ok) return;
       const snapshot = (await response.json()) as InventorySnapshot;
       setInventory(snapshot);
-      if (snapshot.formChallenge && snapshot.formIssuedAt) {
-        setFormChallenge(snapshot.formChallenge);
+      const ticket = snapshot.formTicket || snapshot.formChallenge;
+      if (ticket && snapshot.formIssuedAt) {
+        setFormTicket(ticket);
         setFormIssuedAt(snapshot.formIssuedAt);
       }
       setForm((prev) => {
@@ -246,7 +249,7 @@ export function RsvpForm() {
       );
       return;
     }
-    if (!formChallenge || !formIssuedAt) {
+    if (!formTicket || !formIssuedAt) {
       setError("Please wait a moment for the form to finish loading, then try again.");
       await refreshInventory();
       return;
@@ -266,7 +269,7 @@ export function RsvpForm() {
           mealHotDog: Number(form.mealHotDog),
           treatCount: Number(form.treatCount),
           beverageCount: Number(form.beverageCount),
-          formChallenge,
+          formTicket,
           formIssuedAt,
         }),
       });
@@ -282,7 +285,7 @@ export function RsvpForm() {
       setAlreadyRegistered(payload.alreadyRegistered === true);
       setDone(true);
       setForm(initial);
-      setFormChallenge("");
+      setFormTicket("");
       setFormIssuedAt(0);
       await refreshInventory();
     } catch {

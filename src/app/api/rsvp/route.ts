@@ -104,9 +104,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const challengeCheck = verifyFormChallenge(
-    (body as { formChallenge?: unknown }).formChallenge,
-    (body as { formIssuedAt?: unknown }).formIssuedAt,
+  const challengeCheck = await verifyFormChallenge(
+    (body as { formTicket?: unknown }).formTicket ??
+      (body as { formChallenge?: unknown }).formChallenge,
   );
   if (!challengeCheck.ok) {
     return NextResponse.json({ error: challengeCheck.error }, { status: 400 });

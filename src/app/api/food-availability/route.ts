@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 export async function GET() {
   const snapshot = await getInventorySnapshot();
-  const challenge = issueFormChallenge();
+  const challenge = await issueFormChallenge();
   return NextResponse.json(
     { ...snapshot, ...challenge },
     {
