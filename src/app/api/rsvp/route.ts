@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
-import { clientIp } from "@/lib/client-ip";
 import { sql } from "@/lib/db";
 import {
   isSelectionAvailable,
   loadInventoryUsage,
 } from "@/lib/inventory";
-import { consumeRateLimit } from "@/lib/rate-limit";
 import {
   ADDRESS_ALREADY_RESERVED_ERROR,
   NAME_ALREADY_RESERVED_ERROR,
@@ -15,9 +13,6 @@ import { isPublicSiteOpen } from "@/lib/site-settings";
 
 export const runtime = "nodejs";
 
-const RSVP_LIMIT = 8;
-const RSVP_WINDOW_MS = 60 * 60 * 1000;
-
 export async function POST(request: Request) {
   if (!(await isPublicSiteOpen())) {
     return NextResponse.json(
@@ -26,24 +21,6 @@ export async function POST(request: Request) {
           "RSVPs are currently closed. Please check back later or contact the organizers.",
       },
       { status: 403 },
-    );
-  }
-
-  const ip = clientIp(request);
-  const rate = await consumeRateLimit(
-    `rsvp-submit:${ip}`,
-    RSVP_LIMIT,
-    RSVP_WINDOW_MS,
-  );
-  if (!rate.ok) {
-    return NextResponse.json(
-      {
-        error: `Too many RSVP submissions from this network. Try again in ${rate.retryAfterSec} seconds.`,
-      },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rate.retryAfterSec) },
-      },
     );
   }
 
