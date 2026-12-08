@@ -104,6 +104,7 @@ export function RsvpForm() {
   const [form, setForm] = useState<FormState>(initial);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [alreadyRegistered, setAlreadyRegistered] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [inventory, setInventory] = useState<InventorySnapshot | null>(null);
   const [formChallenge, setFormChallenge] = useState("");
@@ -269,19 +270,25 @@ export function RsvpForm() {
           formIssuedAt,
         }),
       });
-      const payload = (await response.json()) as { error?: string };
+      const payload = (await response.json()) as {
+        error?: string;
+        alreadyRegistered?: boolean;
+      };
       if (!response.ok) {
         setError(payload.error || "Something went wrong. Please try again.");
         await refreshInventory();
         return;
       }
+      setAlreadyRegistered(payload.alreadyRegistered === true);
       setDone(true);
       setForm(initial);
       setFormChallenge("");
       setFormIssuedAt(0);
       await refreshInventory();
     } catch {
-      setError("Network error. Please try again.");
+      setError(
+        "Network error. If you already submitted, wait a moment and try again with the same name, email, and phone — we’ll show your confirmation if it was saved.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -290,12 +297,16 @@ export function RsvpForm() {
   if (done) {
     return (
       <div className="confirm-panel reveal" role="status">
-        <p className="confirm-kicker">RSVP successful</p>
+        <p className="confirm-kicker">
+          {alreadyRegistered ? "Already registered" : "RSVP successful"}
+        </p>
         <h3>You’re all set</h3>
         <p>
-          Your RSVP was submitted successfully for the Spiritas Ranch Winter
-          Holiday Event. Please bring resident proof (such as a resident ID,
-          lease, or utility bill) to pick up your food coupons at check-in.
+          {alreadyRegistered
+            ? "We already have your RSVP for the Spiritas Ranch Winter Holiday Event (it may have saved even if the confirmation page didn’t load last time)."
+            : "Your RSVP was submitted successfully for the Spiritas Ranch Winter Holiday Event."}{" "}
+          Please bring resident proof (such as a resident ID, lease, or utility
+          bill) to pick up your food coupons at check-in.
         </p>
         <p>
           See you Saturday night — The Polar Express movie starts at 6:00 PM.
@@ -308,7 +319,10 @@ export function RsvpForm() {
         <button
           type="button"
           className="ghost-btn"
-          onClick={() => setDone(false)}
+          onClick={() => {
+            setDone(false);
+            setAlreadyRegistered(false);
+          }}
         >
           Submit another RSVP
         </button>

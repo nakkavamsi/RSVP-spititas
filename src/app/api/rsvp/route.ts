@@ -17,6 +17,56 @@ export const runtime = "nodejs";
 /** Cap JSON body size without relying on per-network rate limits. */
 const MAX_BODY_BYTES = 32_768;
 
+type ExistingRsvp = {
+  id: number | string;
+  resident_name: string;
+  address_unit: string;
+  email: string | null;
+  phone: string | null;
+};
+
+function digitsOnly(value: string | null | undefined): string {
+  return String(value ?? "").replace(/\D/g, "");
+}
+
+function sameContact(
+  row: ExistingRsvp,
+  email: string,
+  phone: string,
+): boolean {
+  const rowEmail = String(row.email ?? "")
+    .trim()
+    .toLowerCase();
+  const rowPhone = digitsOnly(row.phone);
+  return (
+    rowEmail !== "" &&
+    rowPhone.length === 10 &&
+    rowEmail === email.trim().toLowerCase() &&
+    rowPhone === phone
+  );
+}
+
+async function findByNameOrAddress(
+  residentName: string,
+  addressUnit: string,
+): Promise<ExistingRsvp | null> {
+  const byName = await sql<ExistingRsvp>(
+    `select id, resident_name, address_unit, email, phone from rsvps
+     where lower(resident_name) = lower($1)
+     limit 1`,
+    [residentName],
+  );
+  if (byName[0]) return byName[0];
+
+  const byAddress = await sql<ExistingRsvp>(
+    `select id, resident_name, address_unit, email, phone from rsvps
+     where lower(address_unit) = lower($1)
+     limit 1`,
+    [addressUnit],
+  );
+  return byAddress[0] ?? null;
+}
+
 export async function POST(request: Request) {
   if (!(await isPublicSiteOpen())) {
     return NextResponse.json(
@@ -69,28 +119,27 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
   try {
-    const existingName = await sql<{ id: number | string }>(
-      `select id from rsvps
-       where lower(resident_name) = lower($1)
-       limit 1`,
-      [data.residentName],
+    const existing = await findByNameOrAddress(
+      data.residentName,
+      data.addressUnit,
     );
-    if (existingName.length > 0) {
+    if (existing) {
+      // Same household retrying after a lost confirmation page → treat as success.
+      if (sameContact(existing, data.email, data.phone)) {
+        return NextResponse.json({
+          ok: true,
+          alreadyRegistered: true,
+          id: existing.id,
+        });
+      }
+      const nameMatch =
+        existing.resident_name.toLowerCase() === data.residentName.toLowerCase();
       return NextResponse.json(
-        { error: NAME_ALREADY_RESERVED_ERROR },
-        { status: 409 },
-      );
-    }
-
-    const existingAddress = await sql<{ id: number | string }>(
-      `select id from rsvps
-       where lower(address_unit) = lower($1)
-       limit 1`,
-      [data.addressUnit],
-    );
-    if (existingAddress.length > 0) {
-      return NextResponse.json(
-        { error: ADDRESS_ALREADY_RESERVED_ERROR },
+        {
+          error: nameMatch
+            ? NAME_ALREADY_RESERVED_ERROR
+            : ADDRESS_ALREADY_RESERVED_ERROR,
+        },
         { status: 409 },
       );
     }
@@ -139,16 +188,40 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, id: rows[0]?.id ?? null });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (/rsvps_address_unit_lower_uidx/i.test(message)) {
-      return NextResponse.json(
-        { error: ADDRESS_ALREADY_RESERVED_ERROR },
-        { status: 409 },
-      );
-    }
     if (
-      /rsvps_resident_name_lower_uidx/i.test(message) ||
-      /unique|duplicate/i.test(message)
+      /rsvps_address_unit_lower_uidx|rsvps_resident_name_lower_uidx|unique|duplicate/i.test(
+        message,
+      )
     ) {
+      // Race: another request inserted first. Same contact → success.
+      try {
+        const existing = await findByNameOrAddress(
+          data.residentName,
+          data.addressUnit,
+        );
+        if (existing && sameContact(existing, data.email, data.phone)) {
+          return NextResponse.json({
+            ok: true,
+            alreadyRegistered: true,
+            id: existing.id,
+          });
+        }
+        if (
+          existing &&
+          existing.resident_name.toLowerCase() === data.residentName.toLowerCase()
+        ) {
+          return NextResponse.json(
+            { error: NAME_ALREADY_RESERVED_ERROR },
+            { status: 409 },
+          );
+        }
+        return NextResponse.json(
+          { error: ADDRESS_ALREADY_RESERVED_ERROR },
+          { status: 409 },
+        );
+      } catch {
+        // fall through
+      }
       return NextResponse.json(
         { error: NAME_ALREADY_RESERVED_ERROR },
         { status: 409 },

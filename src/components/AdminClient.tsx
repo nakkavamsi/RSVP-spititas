@@ -42,6 +42,7 @@ export function AdminClient({ adminConfigured }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [emailing, setEmailing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [publicSiteOpen, setPublicSiteOpen] = useState(true);
   const [togglingSite, setTogglingSite] = useState(false);
 
@@ -109,8 +110,28 @@ export function AdminClient({ adminConfigured }: Props) {
     return () => window.removeEventListener("pagehide", signOutOnLeave);
   }, [authed]);
 
+  const searchNeedle = search.trim().toLowerCase();
+  const visibleRows = useMemo(() => {
+    if (!searchNeedle) return rows;
+    return rows.filter((row) => {
+      const haystack = [
+        row.resident_name,
+        row.address_unit,
+        row.email,
+        row.phone,
+        row.notes,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(searchNeedle);
+    });
+  }, [rows, searchNeedle]);
+
   const allSelected =
-    rows.length > 0 && rows.every((row) => selected.has(rowKey(row.id)));
+    visibleRows.length > 0 &&
+    visibleRows.every((row) => selected.has(rowKey(row.id)));
+
   const selectedCount = useMemo(() => {
     let count = 0;
     for (const row of rows) {
@@ -120,11 +141,15 @@ export function AdminClient({ adminConfigured }: Props) {
   }, [rows, selected]);
 
   function toggleAll(checked: boolean) {
-    if (!checked) {
-      setSelected(new Set());
-      return;
-    }
-    setSelected(new Set(rows.map((row) => rowKey(row.id))));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (!checked) {
+        for (const row of visibleRows) next.delete(rowKey(row.id));
+        return next;
+      }
+      for (const row of visibleRows) next.add(rowKey(row.id));
+      return next;
+    });
   }
 
   function toggleRow(id: number | string, checked: boolean) {
@@ -356,6 +381,9 @@ export function AdminClient({ adminConfigured }: Props) {
           <h1>Winter Holiday RSVPs</h1>
           <p>
             {rows.length} responses · {totalGuests} guests
+            {searchNeedle
+              ? ` · showing ${visibleRows.length} match${visibleRows.length === 1 ? "" : "es"}`
+              : ""}
             {selectedCount > 0 ? ` · ${selectedCount} selected` : ""}
             {" · "}
             Public form: {publicSiteOpen ? "open" : "closed"}
@@ -429,6 +457,17 @@ export function AdminClient({ adminConfigured }: Props) {
 
       {loading ? <p className="hint">Loading…</p> : null}
 
+      <div className="field admin-search">
+        <label htmlFor="adminSearch">Find an RSVP</label>
+        <input
+          id="adminSearch"
+          type="search"
+          placeholder="Search name, address, email, or phone"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
       <div className="table-wrap">
         <table>
           <thead>
@@ -436,9 +475,9 @@ export function AdminClient({ adminConfigured }: Props) {
               <th className="select-col">
                 <input
                   type="checkbox"
-                  aria-label="Select all RSVPs"
+                  aria-label="Select all visible RSVPs"
                   checked={allSelected}
-                  disabled={rows.length === 0}
+                  disabled={visibleRows.length === 0}
                   onChange={(e) => toggleAll(e.target.checked)}
                 />
               </th>
@@ -464,8 +503,12 @@ export function AdminClient({ adminConfigured }: Props) {
               <tr>
                 <td colSpan={16}>No RSVPs yet.</td>
               </tr>
+            ) : visibleRows.length === 0 ? (
+              <tr>
+                <td colSpan={16}>No RSVPs match that search.</td>
+              </tr>
             ) : (
-              rows.map((row) => {
+              visibleRows.map((row) => {
                 const key = rowKey(row.id);
                 const isChecked = selected.has(key);
                 return (

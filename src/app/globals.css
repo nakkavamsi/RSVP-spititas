@@ -710,6 +710,15 @@ input[type="checkbox"]:focus {
   color: var(--muted);
 }
 
+.admin-search {
+  margin: 0 0 1rem;
+  max-width: 28rem;
+}
+
+.admin-search input {
+  width: 100%;
+}
+
 .footer-bottom {
   display: flex;
   flex-wrap: wrap;
