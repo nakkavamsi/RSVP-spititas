@@ -57,6 +57,8 @@ type InventorySnapshot = {
   itemsRemaining: ItemRemaining;
   looseRemaining: ItemRemaining;
   looseAvailable: boolean;
+  formChallenge?: string;
+  formIssuedAt?: number;
 };
 
 const initial: FormState = {
@@ -104,6 +106,8 @@ export function RsvpForm() {
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [inventory, setInventory] = useState<InventorySnapshot | null>(null);
+  const [formChallenge, setFormChallenge] = useState("");
+  const [formIssuedAt, setFormIssuedAt] = useState(0);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -130,6 +134,10 @@ export function RsvpForm() {
       if (!response.ok) return;
       const snapshot = (await response.json()) as InventorySnapshot;
       setInventory(snapshot);
+      if (snapshot.formChallenge && snapshot.formIssuedAt) {
+        setFormChallenge(snapshot.formChallenge);
+        setFormIssuedAt(snapshot.formIssuedAt);
+      }
       setForm((prev) => {
         if (prev.foodMode !== "preset" || prev.foodPack === "") return prev;
         const current = snapshot.packs.find((p) => p.pack === prev.foodPack);
@@ -237,6 +245,11 @@ export function RsvpForm() {
       );
       return;
     }
+    if (!formChallenge || !formIssuedAt) {
+      setError("Please wait a moment for the form to finish loading, then try again.");
+      await refreshInventory();
+      return;
+    }
     setSubmitting(true);
     try {
       const response = await fetch("/api/rsvp", {
@@ -252,6 +265,8 @@ export function RsvpForm() {
           mealHotDog: Number(form.mealHotDog),
           treatCount: Number(form.treatCount),
           beverageCount: Number(form.beverageCount),
+          formChallenge,
+          formIssuedAt,
         }),
       });
       const payload = (await response.json()) as { error?: string };
@@ -262,6 +277,8 @@ export function RsvpForm() {
       }
       setDone(true);
       setForm(initial);
+      setFormChallenge("");
+      setFormIssuedAt(0);
       await refreshInventory();
     } catch {
       setError("Network error. Please try again.");

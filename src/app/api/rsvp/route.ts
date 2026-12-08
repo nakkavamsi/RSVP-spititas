@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { verifyFormChallenge } from "@/lib/form-challenge";
 import {
   isSelectionAvailable,
   loadInventoryUsage,
@@ -13,6 +14,9 @@ import { isPublicSiteOpen } from "@/lib/site-settings";
 
 export const runtime = "nodejs";
 
+/** Cap JSON body size without relying on per-network rate limits. */
+const MAX_BODY_BYTES = 32_768;
+
 export async function POST(request: Request) {
   if (!(await isPublicSiteOpen())) {
     return NextResponse.json(
@@ -24,11 +28,38 @@ export async function POST(request: Request) {
     );
   }
 
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
+
+  let rawText: string;
+  try {
+    rawText = await request.text();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+  if (rawText.length > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(rawText) as unknown;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+
+  const challengeCheck = verifyFormChallenge(
+    (body as { formChallenge?: unknown }).formChallenge,
+    (body as { formIssuedAt?: unknown }).formIssuedAt,
+  );
+  if (!challengeCheck.ok) {
+    return NextResponse.json({ error: challengeCheck.error }, { status: 400 });
   }
 
   const parsed = normalizeRsvpInput(body);
