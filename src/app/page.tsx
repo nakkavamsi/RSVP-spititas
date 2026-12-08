@@ -154,10 +154,12 @@ export default async function HomePage() {
           </figure>
         </section>
 
-        <a className="admin-link" href="/admin">
-          Organizer admin
-        </a>
-        <p className="designer-credit">Designed by Vamsi Nakka</p>
+        <div className="footer-bottom">
+          <a className="admin-link" href="/admin">
+            Organizer admin
+          </a>
+          <p className="designer-credit">Designed by Vamsi Nakka</p>
+        </div>
       </footer>
     </main>
   );
