@@ -157,6 +157,7 @@ export default async function HomePage() {
         <a className="admin-link" href="/admin">
           Organizer admin
         </a>
+        <p className="designer-credit">Designed by Vamsi Nakka</p>
       </footer>
     </main>
   );
