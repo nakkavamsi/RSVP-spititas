@@ -65,6 +65,28 @@ export function packLabel(pack: FoodPack | null | undefined): string {
   return FOOD_PACKS[pack]?.label ?? pack;
 }
 
+export function foodItemParts(row: {
+  meal_indian?: number | null;
+  meal_quesadilla?: number | null;
+  meal_hot_dog?: number | null;
+  treat_count?: number | null;
+  beverage_count?: number | null;
+}): string[] {
+  return [
+    Number(row.meal_indian || 0) ? `${row.meal_indian} Indian` : "",
+    Number(row.meal_quesadilla || 0)
+      ? `${row.meal_quesadilla} quesadilla`
+      : "",
+    Number(row.meal_hot_dog || 0) ? `${row.meal_hot_dog} hot dog` : "",
+    Number(row.treat_count || 0) ? `${row.treat_count} treat` : "",
+    Number(row.beverage_count || 0) ? `${row.beverage_count} drink` : "",
+  ].filter(Boolean);
+}
+
+/**
+ * Food selection label used in admin rows, CSV, and bottom count groups.
+ * Preset packs use the pack name; manual uses "Manual: …" item combos.
+ */
 export function summarizeFood(row: {
   food_mode?: string | null;
   food_pack?: string | null;
@@ -77,14 +99,12 @@ export function summarizeFood(row: {
   if (row.food_mode === "preset" && row.food_pack) {
     return packLabel(row.food_pack as FoodPack);
   }
-  const parts = [
-    Number(row.meal_indian || 0) ? `${row.meal_indian} Indian` : "",
-    Number(row.meal_quesadilla || 0) ? `${row.meal_quesadilla} quesadilla` : "",
-    Number(row.meal_hot_dog || 0) ? `${row.meal_hot_dog} hot dog` : "",
-    Number(row.treat_count || 0) ? `${row.treat_count} treat` : "",
-    Number(row.beverage_count || 0) ? `${row.beverage_count} drink` : "",
-  ].filter(Boolean);
-  return parts.length ? `Manual: ${parts.join(", ")}` : "—";
+  if (row.food_mode === "manual") {
+    const parts = foodItemParts(row);
+    return parts.length ? `Manual: ${parts.join(", ")}` : "Manual";
+  }
+  const parts = foodItemParts(row);
+  return parts.length ? parts.join(", ") : "—";
 }
 
 function asCount(value: unknown, max: number): number | null {

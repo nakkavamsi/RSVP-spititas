@@ -710,6 +710,58 @@ input[type="checkbox"]:focus {
   color: var(--muted);
 }
 
+.admin-meal-summary {
+  margin: 1.25rem 0 0;
+  padding: 1rem 1.1rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: rgba(8, 20, 42, 0.55);
+  max-width: 36rem;
+}
+
+.admin-meal-summary h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.admin-meal-summary > .hint {
+  margin: 0.4rem 0 0.85rem;
+}
+
+.admin-meal-value-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.admin-meal-value-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+  font-size: 0.95rem;
+  padding: 0.15rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.admin-meal-value-list li:last-child {
+  border-bottom: 0;
+}
+
+.admin-meal-value-list li span {
+  color: var(--text);
+}
+
+.admin-meal-value-list li strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--accent, #d8e7ff);
+  white-space: nowrap;
+}
+
 .admin-search {
   margin: 0 0 1rem;
   max-width: 28rem;

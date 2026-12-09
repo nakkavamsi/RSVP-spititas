@@ -140,6 +140,17 @@ export function AdminClient({ adminConfigured }: Props) {
     return count;
   }, [rows, selected]);
 
+  const mealSelectionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      const label = summarizeFood(row);
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [rows]);
+
   function toggleAll(checked: boolean) {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -551,6 +562,29 @@ export function AdminClient({ adminConfigured }: Props) {
           </tbody>
         </table>
       </div>
+
+      <section
+        className="admin-meal-summary"
+        aria-label="Meal selection value counts"
+      >
+        <h2>Meal selection counts</h2>
+        <p className="hint">
+          Same style as a spreadsheet value filter — each unique pack or manual
+          combo, with how many residents chose it.
+        </p>
+        <ul className="admin-meal-value-list">
+          <li>
+            <span>Total</span>
+            <strong>({rows.length})</strong>
+          </li>
+          {mealSelectionCounts.map((entry) => (
+            <li key={entry.label}>
+              <span>{entry.label}</span>
+              <strong>({entry.count})</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
