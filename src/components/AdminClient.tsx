@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { FOOD_PACKS, summarizeFood, type FoodPack } from "@/lib/food";
+import { summarizeFood } from "@/lib/food";
 
 type RsvpRow = {
   id: number | string;
@@ -140,56 +140,15 @@ export function AdminClient({ adminConfigured }: Props) {
     return count;
   }, [rows, selected]);
 
-  const mealSummary = useMemo(() => {
-    const packs: Record<FoodPack, number> = { A: 0, B: 0, C: 0, D: 0 };
-    let manualFamilies = 0;
-    const items = {
-      mealIndian: 0,
-      mealQuesadilla: 0,
-      mealHotDog: 0,
-      treatCount: 0,
-      beverageCount: 0,
-    };
-    const manualItems = {
-      mealIndian: 0,
-      mealQuesadilla: 0,
-      mealHotDog: 0,
-      treatCount: 0,
-      beverageCount: 0,
-    };
-
+  const mealSelectionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
     for (const row of rows) {
-      items.mealIndian += Number(row.meal_indian || 0);
-      items.mealQuesadilla += Number(row.meal_quesadilla || 0);
-      items.mealHotDog += Number(row.meal_hot_dog || 0);
-      items.treatCount += Number(row.treat_count || 0);
-      items.beverageCount += Number(row.beverage_count || 0);
-
-      if (row.food_mode === "preset" && row.food_pack) {
-        const pack = row.food_pack.toUpperCase() as FoodPack;
-        if (pack in packs) packs[pack] += 1;
-      } else if (row.food_mode === "manual") {
-        manualFamilies += 1;
-        manualItems.mealIndian += Number(row.meal_indian || 0);
-        manualItems.mealQuesadilla += Number(row.meal_quesadilla || 0);
-        manualItems.mealHotDog += Number(row.meal_hot_dog || 0);
-        manualItems.treatCount += Number(row.treat_count || 0);
-        manualItems.beverageCount += Number(row.beverage_count || 0);
-      }
+      const label = summarizeFood(row);
+      counts.set(label, (counts.get(label) || 0) + 1);
     }
-
-    const totalMeals =
-      items.mealIndian + items.mealQuesadilla + items.mealHotDog;
-    const presetFamilies = packs.A + packs.B + packs.C + packs.D;
-
-    return {
-      packs,
-      manualFamilies,
-      presetFamilies,
-      items,
-      manualItems,
-      totalMeals,
-    };
+    return [...counts.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   }, [rows]);
 
   function toggleAll(checked: boolean) {
@@ -436,8 +395,7 @@ export function AdminClient({ adminConfigured }: Props) {
         <div>
           <h1>Winter Holiday RSVPs</h1>
           <p>
-            {rows.length} responses · {totalGuests} guests ·{" "}
-            {mealSummary.totalMeals} meals
+            {rows.length} responses · {totalGuests} guests
             {searchNeedle
               ? ` · showing ${visibleRows.length} match${visibleRows.length === 1 ? "" : "es"}`
               : ""}
@@ -514,89 +472,6 @@ export function AdminClient({ adminConfigured }: Props) {
 
       {loading ? <p className="hint">Loading…</p> : null}
 
-      <section className="admin-meal-summary" aria-label="Meal selection totals">
-        <h2>Meal selection totals</h2>
-        <p className="hint">
-          Counts cover all RSVPs (not just the search filter). Each resident’s
-          Food column shows their combo plus what they picked.
-        </p>
-        <div className="admin-meal-grid">
-          <div>
-            <h3>Preset combo packs</h3>
-            <ul>
-              {(Object.keys(FOOD_PACKS) as FoodPack[]).map((pack) => (
-                <li key={pack}>
-                  <span>{FOOD_PACKS[pack].label}</span>
-                  <strong>{mealSummary.packs[pack]}</strong>
-                </li>
-              ))}
-              <li>
-                <span>Preset families total</span>
-                <strong>{mealSummary.presetFamilies}</strong>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3>Manual selections</h3>
-            <ul>
-              <li>
-                <span>Manual families</span>
-                <strong>{mealSummary.manualFamilies}</strong>
-              </li>
-              <li>
-                <span>Indian (manual)</span>
-                <strong>{mealSummary.manualItems.mealIndian}</strong>
-              </li>
-              <li>
-                <span>Quesadilla (manual)</span>
-                <strong>{mealSummary.manualItems.mealQuesadilla}</strong>
-              </li>
-              <li>
-                <span>Hot dog (manual)</span>
-                <strong>{mealSummary.manualItems.mealHotDog}</strong>
-              </li>
-              <li>
-                <span>Treat (manual)</span>
-                <strong>{mealSummary.manualItems.treatCount}</strong>
-              </li>
-              <li>
-                <span>Drink (manual)</span>
-                <strong>{mealSummary.manualItems.beverageCount}</strong>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3>All meals & coupons</h3>
-            <ul>
-              <li>
-                <span>Total meals (Indian + quesadilla + hot dog)</span>
-                <strong>{mealSummary.totalMeals}</strong>
-              </li>
-              <li>
-                <span>Indian meals</span>
-                <strong>{mealSummary.items.mealIndian}</strong>
-              </li>
-              <li>
-                <span>Quesadillas</span>
-                <strong>{mealSummary.items.mealQuesadilla}</strong>
-              </li>
-              <li>
-                <span>Hot dogs</span>
-                <strong>{mealSummary.items.mealHotDog}</strong>
-              </li>
-              <li>
-                <span>Treats</span>
-                <strong>{mealSummary.items.treatCount}</strong>
-              </li>
-              <li>
-                <span>Drinks</span>
-                <strong>{mealSummary.items.beverageCount}</strong>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
       <div className="field admin-search">
         <label htmlFor="adminSearch">Find an RSVP</label>
         <input
@@ -628,7 +503,7 @@ export function AdminClient({ adminConfigured }: Props) {
               <th>Adults</th>
               <th>Children</th>
               <th>Movie</th>
-              <th>Food combo</th>
+              <th>Food</th>
               <th>Indian</th>
               <th>Quesadilla</th>
               <th>Hot dog</th>
@@ -687,6 +562,29 @@ export function AdminClient({ adminConfigured }: Props) {
           </tbody>
         </table>
       </div>
+
+      <section
+        className="admin-meal-summary"
+        aria-label="Meal selection value counts"
+      >
+        <h2>Meal selection counts</h2>
+        <p className="hint">
+          Same style as a spreadsheet value filter — each unique pack or manual
+          combo, with how many residents chose it.
+        </p>
+        <ul className="admin-meal-value-list">
+          <li>
+            <span>Total</span>
+            <strong>({rows.length})</strong>
+          </li>
+          {mealSelectionCounts.map((entry) => (
+            <li key={entry.label}>
+              <span>{entry.label}</span>
+              <strong>({entry.count})</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

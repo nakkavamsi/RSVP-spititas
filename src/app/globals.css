@@ -711,11 +711,12 @@ input[type="checkbox"]:focus {
 }
 
 .admin-meal-summary {
-  margin: 0 0 1.25rem;
+  margin: 1.25rem 0 0;
   padding: 1rem 1.1rem 1.15rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
   background: rgba(8, 20, 42, 0.55);
+  max-width: 36rem;
 }
 
 .admin-meal-summary h2 {
@@ -728,50 +729,37 @@ input[type="checkbox"]:focus {
   margin: 0.4rem 0 0.85rem;
 }
 
-.admin-meal-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.admin-meal-grid h3 {
-  margin: 0 0 0.45rem;
-  font-size: 0.82rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.admin-meal-grid ul {
+.admin-meal-value-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
-.admin-meal-grid li {
+.admin-meal-value-list li {
   display: flex;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 1rem;
   align-items: baseline;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
+  padding: 0.15rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.admin-meal-grid li span {
+.admin-meal-value-list li:last-child {
+  border-bottom: 0;
+}
+
+.admin-meal-value-list li span {
   color: var(--text);
 }
 
-.admin-meal-grid li strong {
+.admin-meal-value-list li strong {
   font-variant-numeric: tabular-nums;
+  font-weight: 650;
   color: var(--accent, #d8e7ff);
-}
-
-@media (max-width: 900px) {
-  .admin-meal-grid {
-    grid-template-columns: 1fr;
-  }
+  white-space: nowrap;
 }
 
 .admin-search {

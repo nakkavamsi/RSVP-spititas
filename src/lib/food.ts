@@ -83,7 +83,10 @@ export function foodItemParts(row: {
   ].filter(Boolean);
 }
 
-/** Pack or Manual label plus the selected item combo for each resident. */
+/**
+ * Food selection label used in admin rows, CSV, and bottom count groups.
+ * Preset packs use the pack name; manual uses "Manual: …" item combos.
+ */
 export function summarizeFood(row: {
   food_mode?: string | null;
   food_pack?: string | null;
@@ -93,15 +96,15 @@ export function summarizeFood(row: {
   treat_count?: number | null;
   beverage_count?: number | null;
 }): string {
-  const combo = foodItemParts(row).join(" + ");
   if (row.food_mode === "preset" && row.food_pack) {
-    const pack = packLabel(row.food_pack as FoodPack);
-    return combo ? `${pack} — ${combo}` : pack;
+    return packLabel(row.food_pack as FoodPack);
   }
   if (row.food_mode === "manual") {
-    return combo ? `Manual — ${combo}` : "Manual";
+    const parts = foodItemParts(row);
+    return parts.length ? `Manual: ${parts.join(", ")}` : "Manual";
   }
-  return combo || "—";
+  const parts = foodItemParts(row);
+  return parts.length ? parts.join(", ") : "—";
 }
 
 function asCount(value: unknown, max: number): number | null {
