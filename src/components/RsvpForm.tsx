@@ -129,18 +129,24 @@ export function RsvpForm() {
     update(key, wholeNumberInput(raw));
   }
 
-  async function refreshInventory() {
+  async function refreshInventory(): Promise<{
+    formTicket: string;
+    formIssuedAt: number;
+  } | null> {
     try {
       const response = await fetch("/api/food-availability", {
         cache: "no-store",
       });
-      if (!response.ok) return;
+      if (!response.ok) return null;
       const snapshot = (await response.json()) as InventorySnapshot;
       setInventory(snapshot);
-      const ticket = snapshot.formTicket || snapshot.formChallenge;
-      if (ticket && snapshot.formIssuedAt) {
+      const ticket = String(
+        snapshot.formTicket || snapshot.formChallenge || "",
+      ).trim();
+      const issuedAt = Number(snapshot.formIssuedAt || 0);
+      if (ticket && issuedAt > 0) {
         setFormTicket(ticket);
-        setFormIssuedAt(snapshot.formIssuedAt);
+        setFormIssuedAt(issuedAt);
       }
       setForm((prev) => {
         if (prev.foodMode !== "preset" || prev.foodPack === "") return prev;
@@ -149,13 +155,32 @@ export function RsvpForm() {
         // Clear sold-out choice so the guest picks again — never auto-select.
         return { ...prev, foodPack: "" };
       });
+      return ticket && issuedAt > 0
+        ? { formTicket: ticket, formIssuedAt: issuedAt }
+        : null;
     } catch {
       // Keep last known inventory on network blips.
+      return null;
     }
   }
 
   useEffect(() => {
     void refreshInventory();
+    // Renew the single-use ticket before the 30-minute server TTL while the
+    // page stays open — no IP / network rate limiting.
+    const intervalId = window.setInterval(() => {
+      void refreshInventory();
+    }, 10 * 60 * 1000);
+    function onVisible() {
+      if (document.visibilityState === "visible") {
+        void refreshInventory();
+      }
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   const packStatus = useMemo(() => {
@@ -191,13 +216,69 @@ export function RsvpForm() {
   const manualOverLimit =
     form.foodMode === "manual" && (mealsOver || treatsOver || drinksOver);
 
-  const presetBlocked =
+  const selectedPackSoldOut =
     form.foodMode === "preset" &&
-    (form.foodPack === "" || packStatus.get(form.foodPack as FoodPack)?.available === false);
+    form.foodPack !== "" &&
+    packStatus.get(form.foodPack as FoodPack)?.available === false;
+
+  const submitBlockers = useMemo(() => {
+    const reasons: string[] = [];
+    if (form.stayingForMovie === "") {
+      reasons.push("Choose whether you are staying for the movie.");
+    }
+    if (form.foodMode === "") {
+      reasons.push("Choose a preset pack or manual food selection.");
+    }
+    if (form.foodMode === "preset" && form.foodPack === "") {
+      reasons.push(
+        allPacksOut
+          ? `All preset packs are fully booked. ${BUY_AT_EVENT_NOTE} Try manual selection if available.`
+          : "Select a food pack (A, B, C, or D) above.",
+      );
+    }
+    if (selectedPackSoldOut) {
+      reasons.push("That food pack just sold out — please pick another.");
+    }
+    if (form.foodMode === "manual" && manualBlocked) {
+      reasons.push(
+        totalOut
+          ? `Complimentary food coupons are fully booked. ${BUY_AT_EVENT_NOTE}`
+          : `Loose coupons are fully booked. ${BUY_AT_EVENT_NOTE}`,
+      );
+    }
+    if (manualOverLimit) {
+      reasons.push(
+        "Manual selection allows max 2 meals, 1 treat, and 1 drink per family.",
+      );
+    }
+    if (!formTicket || !formIssuedAt) {
+      reasons.push(
+        "Form is still loading — wait a moment, or refresh the page if this stays.",
+      );
+    }
+    return reasons;
+  }, [
+    form.stayingForMovie,
+    form.foodMode,
+    form.foodPack,
+    allPacksOut,
+    selectedPackSoldOut,
+    manualBlocked,
+    totalOut,
+    manualOverLimit,
+    formTicket,
+    formIssuedAt,
+  ]);
+
+  const submitDisabled = submitting || submitBlockers.length > 0;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    if (submitBlockers.length > 0) {
+      setError(submitBlockers[0] ?? "Please finish the required choices above.");
+      return;
+    }
     const nameParts = form.residentName.trim().split(/\s+/).filter(Boolean);
     if (nameParts.length < 2) {
       setError("Please enter your resident full name (first and last name).");
@@ -249,13 +330,30 @@ export function RsvpForm() {
       );
       return;
     }
-    if (!formTicket || !formIssuedAt) {
-      setError("Please wait a moment for the form to finish loading, then try again.");
-      await refreshInventory();
-      return;
-    }
+
     setSubmitting(true);
     try {
+      let ticket = formTicket;
+      let issuedAt = formIssuedAt;
+      // Renew tickets that are approaching the 30-minute expiry so a long fill
+      // still submits without asking the resident to reload.
+      const ticketAgeMs = Date.now() - issuedAt;
+      const needsTicketRefresh =
+        !ticket || !issuedAt || ticketAgeMs > 20 * 60 * 1000;
+      if (needsTicketRefresh) {
+        const renewed = await refreshInventory();
+        if (!renewed) {
+          setError(
+            "Please wait a moment for the form to finish loading, then try again.",
+          );
+          return;
+        }
+        ticket = renewed.formTicket;
+        issuedAt = renewed.formIssuedAt;
+        // Keep the minimum fill-time challenge honest after a late renew.
+        await new Promise((resolve) => window.setTimeout(resolve, 2600));
+      }
+
       const response = await fetch("/api/rsvp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -269,8 +367,8 @@ export function RsvpForm() {
           mealHotDog: Number(form.mealHotDog),
           treatCount: Number(form.treatCount),
           beverageCount: Number(form.beverageCount),
-          formTicket,
-          formIssuedAt,
+          formTicket: ticket,
+          formIssuedAt: issuedAt,
         }),
       });
       const payload = (await response.json()) as {
@@ -454,7 +552,12 @@ export function RsvpForm() {
       </div>
 
       <fieldset className="movie-field">
-        <legend>Staying for the movie?</legend>
+        <legend>
+          Staying for the movie?{" "}
+          <span className="req" aria-hidden="true">
+            *
+          </span>
+        </legend>
         <div className="choice-row">
           <label className="choice">
             <input
@@ -480,10 +583,15 @@ export function RsvpForm() {
       </fieldset>
 
       <fieldset className="food-field">
-        <legend>Family food coupons</legend>
+        <legend>
+          Family food coupons{" "}
+          <span className="req" aria-hidden="true">
+            *
+          </span>
+        </legend>
         <p className="hint food-hint">
-          One choice per household: a preset pack, or build your own within
-          limits (max 2 meals, 1 treat, 1 drink). Package caps follow the
+          Required: pick a preset pack (A–D), or switch to manual and choose
+          items (max 2 meals, 1 treat, 1 drink). Package caps follow the
           neighborhood plan (A {PACK_LIMITS.A}, B {PACK_LIMITS.B}, C{" "}
           {PACK_LIMITS.C}, D {PACK_LIMITS.D}; {TOTAL_PACKAGE_LIMIT} families
           total).
@@ -775,17 +883,26 @@ export function RsvpForm() {
         </p>
       ) : null}
 
+      {submitBlockers.length > 0 && !submitting ? (
+        <div className="submit-blockers" role="status" aria-live="polite">
+          <p className="hint">Send RSVP stays off until you finish:</p>
+          <ul>
+            {submitBlockers.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <button
         className="submit-btn"
         type="submit"
-        disabled={
-          submitting ||
-          form.stayingForMovie === "" ||
-          form.foodMode === "" ||
-          (form.foodMode === "preset" && form.foodPack === "") ||
-          manualOverLimit ||
-          presetBlocked ||
-          (form.foodMode === "manual" && manualBlocked)
+        disabled={submitDisabled}
+        aria-disabled={submitDisabled}
+        title={
+          submitDisabled
+            ? submitBlockers[0] || "Sending your RSVP…"
+            : "Send your RSVP"
         }
       >
         {submitting ? "Sending…" : "Send RSVP"}
