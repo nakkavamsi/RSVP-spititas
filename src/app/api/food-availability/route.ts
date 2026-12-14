@@ -1,5 +1,6 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { issueFormChallenge } from "@/lib/form-challenge";
+import { BIND_COOKIE, issueFormChallenge } from "@/lib/form-challenge";
 import { getInventorySnapshot } from "@/lib/inventory";
 import { isPublicSiteOpen } from "@/lib/site-settings";
 
@@ -17,11 +18,28 @@ export async function GET() {
   }
 
   try {
-    const challenge = await issueFormChallenge();
-    return NextResponse.json(
-      { ...snapshot, ...challenge, rsvpOpen: true },
+    const jar = await cookies();
+    const existingBind = jar.get(BIND_COOKIE)?.value ?? "";
+    const challenge = issueFormChallenge(existingBind);
+    const response = NextResponse.json(
+      {
+        ...snapshot,
+        formTicket: challenge.formTicket,
+        formIssuedAt: challenge.formIssuedAt,
+        rsvpOpen: true,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
+    response.cookies.set({
+      name: BIND_COOKIE,
+      value: challenge.bindId,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24,
+    });
+    return response;
   } catch (error) {
     const message =
       error instanceof Error
