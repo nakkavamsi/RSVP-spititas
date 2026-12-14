@@ -6,11 +6,11 @@ import {
   loadInventoryUsage,
 } from "@/lib/inventory";
 import {
-  ADDRESS_ALREADY_RESERVED_ERROR,
-  NAME_ALREADY_RESERVED_ERROR,
+  HOUSEHOLD_ALREADY_REGISTERED_ERROR,
   normalizeRsvpInput,
 } from "@/lib/rsvp";
 import { isPublicSiteOpen } from "@/lib/site-settings";
+import { assertRsvpBurstAllowed } from "@/lib/submission-guards";
 
 export const runtime = "nodejs";
 
@@ -129,19 +129,17 @@ export async function POST(request: Request) {
         return NextResponse.json({
           ok: true,
           alreadyRegistered: true,
-          id: existing.id,
         });
       }
-      const nameMatch =
-        existing.resident_name.toLowerCase() === data.residentName.toLowerCase();
       return NextResponse.json(
-        {
-          error: nameMatch
-            ? NAME_ALREADY_RESERVED_ERROR
-            : ADDRESS_ALREADY_RESERVED_ERROR,
-        },
+        { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
         { status: 409 },
       );
+    }
+
+    const burst = await assertRsvpBurstAllowed();
+    if (!burst.ok) {
+      return NextResponse.json({ error: burst.error }, { status: 429 });
     }
 
     const usage = await loadInventoryUsage();
@@ -185,7 +183,7 @@ export async function POST(request: Request) {
         data.notes || null,
       ],
     );
-    return NextResponse.json({ ok: true, id: rows[0]?.id ?? null });
+    return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (
@@ -203,27 +201,17 @@ export async function POST(request: Request) {
           return NextResponse.json({
             ok: true,
             alreadyRegistered: true,
-            id: existing.id,
           });
         }
-        if (
-          existing &&
-          existing.resident_name.toLowerCase() === data.residentName.toLowerCase()
-        ) {
-          return NextResponse.json(
-            { error: NAME_ALREADY_RESERVED_ERROR },
-            { status: 409 },
-          );
-        }
         return NextResponse.json(
-          { error: ADDRESS_ALREADY_RESERVED_ERROR },
+          { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
           { status: 409 },
         );
       } catch {
         // fall through
       }
       return NextResponse.json(
-        { error: NAME_ALREADY_RESERVED_ERROR },
+        { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
         { status: 409 },
       );
     }

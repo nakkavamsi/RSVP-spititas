@@ -3,6 +3,11 @@ import { sql } from "@/lib/db";
 
 const MIN_FILL_MS = 2_500;
 const MAX_AGE_MS = 30 * 60 * 1000;
+/** Cap unused open tickets so ticket farming cannot flood the table. */
+const MAX_OPEN_TICKETS = 120;
+/** Soft global pause when too many unused tickets were minted recently. */
+const MAX_RECENT_ISSUES = 80;
+const RECENT_ISSUE_WINDOW_MINUTES = 5;
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -18,16 +23,47 @@ async function pruneOldTickets(): Promise<void> {
 
 /**
  * Issue a single-use form ticket stored (hashed) in Postgres.
- * No admin password or shared HMAC key is exposed to visitors.
+ * No admin password, shared HMAC key, or IP / network rate limiting.
  */
 export async function issueFormChallenge(): Promise<{
   formTicket: string;
   formIssuedAt: number;
 }> {
-  try {
-    await pruneOldTickets();
-  } catch {
-    // Table may not exist yet during a race with migrate; issue still attempts insert.
+  // Prune only occasionally to avoid a delete on every public GET.
+  if (Math.random() < 0.08) {
+    try {
+      await pruneOldTickets();
+    } catch {
+      // Table may not exist yet during a race with migrate.
+    }
+  }
+
+  const recent = await sql<{ count: number | string }>(
+    `select count(*)::int as count from form_tickets
+     where used_at is null
+       and issued_at >= now() - ($1::double precision * interval '1 minute')`,
+    [RECENT_ISSUE_WINDOW_MINUTES],
+  );
+  if (Number(recent[0]?.count || 0) >= MAX_RECENT_ISSUES) {
+    throw new Error(
+      "The form is busy right now. Please wait a moment and refresh.",
+    );
+  }
+
+  const open = await sql<{ count: number | string }>(
+    `select count(*)::int as count from form_tickets where used_at is null`,
+  );
+  if (Number(open[0]?.count || 0) >= MAX_OPEN_TICKETS) {
+    // Drop the oldest unused tickets so legitimate residents can continue.
+    await sql(
+      `delete from form_tickets
+       where token_hash in (
+         select token_hash from form_tickets
+         where used_at is null
+         order by issued_at asc
+         limit 40
+       )`,
+    );
   }
 
   const formTicket = randomBytes(32).toString("hex");
@@ -80,10 +116,12 @@ export async function verifyFormChallenge(
       return { ok: true };
     }
 
-    const existing = await sql<{ used_at: string | Date | null; issued_at: string | Date }>(
-      `select used_at, issued_at from form_tickets where token_hash = $1 limit 1`,
-      [tokenHash],
-    );
+    const existing = await sql<{
+      used_at: string | Date | null;
+      issued_at: string | Date;
+    }>(`select used_at, issued_at from form_tickets where token_hash = $1 limit 1`, [
+      tokenHash,
+    ]);
     const row = existing[0];
     if (!row) {
       return {
@@ -94,7 +132,8 @@ export async function verifyFormChallenge(
     if (row.used_at) {
       return {
         ok: false,
-        error: "This form was already used. Please refresh the page and try again.",
+        error:
+          "This form was already used. Please refresh the page and try again.",
       };
     }
     const issuedAt =

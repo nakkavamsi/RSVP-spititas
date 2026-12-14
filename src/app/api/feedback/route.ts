@@ -2,20 +2,30 @@ import { NextResponse } from "next/server";
 import { issueFormChallenge, verifyFormChallenge } from "@/lib/form-challenge";
 import { normalizeFeedbackInput } from "@/lib/feedback";
 import { listActiveVendors, saveFeedback } from "@/lib/feedback-store";
+import { assertFeedbackAllowed } from "@/lib/submission-guards";
 
 export const runtime = "nodejs";
 
-const MAX_BODY_BYTES = 32_768;
+const MAX_BODY_BYTES = 16_384;
 
 export async function GET() {
-  const [vendors, challenge] = await Promise.all([
-    listActiveVendors(),
-    issueFormChallenge(),
-  ]);
-  return NextResponse.json(
-    { vendors, ...challenge },
-    { headers: { "Cache-Control": "no-store" } },
-  );
+  const vendors = await listActiveVendors();
+  try {
+    const challenge = await issueFormChallenge();
+    return NextResponse.json(
+      { vendors, ...challenge },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Please wait a moment and refresh.";
+    return NextResponse.json(
+      { vendors, formTicket: "", formIssuedAt: 0, error: message },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 }
 
 export async function POST(request: Request) {
@@ -59,6 +69,11 @@ export async function POST(request: Request) {
   const parsed = normalizeFeedbackInput(record);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const allowed = await assertFeedbackAllowed();
+  if (!allowed.ok) {
+    return NextResponse.json({ error: allowed.error }, { status: 429 });
   }
 
   try {
