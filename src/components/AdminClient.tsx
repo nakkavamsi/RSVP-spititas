@@ -412,7 +412,7 @@ export function AdminClient({ adminConfigured }: Props) {
           <button type="button" className="ghost-btn" onClick={goHome}>
             Home
           </button>
-          <a className="ghost-btn" href="/feedback">
+          <a className="ghost-btn" href="/">
             Public feedback
           </a>
           <button
