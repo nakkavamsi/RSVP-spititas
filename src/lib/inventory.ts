@@ -72,7 +72,13 @@ function n(value: number | string | null | undefined): number {
   return Number(value || 0);
 }
 
-export async function loadInventoryUsage(): Promise<InventoryUsage> {
+export async function loadInventoryUsage(
+  excludeRsvpId?: number | string,
+): Promise<InventoryUsage> {
+  const exclude =
+    excludeRsvpId === undefined || excludeRsvpId === null
+      ? null
+      : String(excludeRsvpId);
   const rows = await sql<UsageRow>(
     `select
        count(*)::int as total_packages,
@@ -90,7 +96,9 @@ export async function loadInventoryUsage(): Promise<InventoryUsage> {
        coalesce(sum(meal_hot_dog) filter (where food_mode = 'manual'), 0)::int as loose_meal_hot_dog,
        coalesce(sum(treat_count) filter (where food_mode = 'manual'), 0)::int as loose_treat_count,
        coalesce(sum(beverage_count) filter (where food_mode = 'manual'), 0)::int as loose_beverage_count
-     from rsvps`,
+     from rsvps
+     where ($1::text is null or id::text <> $1)`,
+    [exclude],
   );
   const row = rows[0];
   return {

@@ -44,7 +44,7 @@ export function FeedbackForm() {
   const [closed, setClosed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadForm(): Promise<LoadState | null> {
+  async function loadForm(retry = true): Promise<LoadState | null> {
     try {
       const response = await fetch("/api/feedback", { cache: "no-store" });
       if (!response.ok) return null;
@@ -54,6 +54,7 @@ export function FeedbackForm() {
         formTicket?: string;
         formChallenge?: string;
         formIssuedAt?: number;
+        bindPending?: boolean;
       };
       if (payload.publicFeedbackOpen === false) {
         setClosed(true);
@@ -79,10 +80,14 @@ export function FeedbackForm() {
       if (ticket && issuedAt > 0) {
         setFormTicket(ticket);
         setFormIssuedAt(issuedAt);
+        return { vendors: nextVendors, formTicket: ticket, formIssuedAt: issuedAt };
       }
-      return ticket && issuedAt > 0
-        ? { vendors: nextVendors, formTicket: ticket, formIssuedAt: issuedAt }
-        : null;
+      // First response only sets the binder cookie — fetch again for a ticket.
+      if (retry && (payload.bindPending || !ticket)) {
+        await new Promise((resolve) => window.setTimeout(resolve, 200));
+        return loadForm(false);
+      }
+      return null;
     } catch {
       return null;
     } finally {

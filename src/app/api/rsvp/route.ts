@@ -6,10 +6,7 @@ import {
   isSelectionAvailable,
   loadInventoryUsage,
 } from "@/lib/inventory";
-import {
-  HOUSEHOLD_ALREADY_REGISTERED_ERROR,
-  normalizeRsvpInput,
-} from "@/lib/rsvp";
+import { normalizeRsvpInput } from "@/lib/rsvp";
 import { isPublicSiteOpen } from "@/lib/site-settings";
 import { assertRsvpBurstAllowed } from "@/lib/submission-guards";
 
@@ -47,25 +44,19 @@ function sameContact(
   );
 }
 
-async function findByNameOrAddress(
+/** Match only when both resident name and address agree. */
+async function findByNameAndAddress(
   residentName: string,
   addressUnit: string,
 ): Promise<ExistingRsvp | null> {
-  const byName = await sql<ExistingRsvp>(
+  const rows = await sql<ExistingRsvp>(
     `select id, resident_name, address_unit, email, phone from rsvps
      where lower(resident_name) = lower($1)
+       and lower(address_unit) = lower($2)
      limit 1`,
-    [residentName],
+    [residentName, addressUnit],
   );
-  if (byName[0]) return byName[0];
-
-  const byAddress = await sql<ExistingRsvp>(
-    `select id, resident_name, address_unit, email, phone from rsvps
-     where lower(address_unit) = lower($1)
-     limit 1`,
-    [addressUnit],
-  );
-  return byAddress[0] ?? null;
+  return rows[0] ?? null;
 }
 
 export async function POST(request: Request) {
@@ -127,25 +118,19 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
   try {
-    const existing = await findByNameOrAddress(
+    const existing = await findByNameAndAddress(
       data.residentName,
       data.addressUnit,
     );
-    if (existing) {
-      // Same household retrying after a lost confirmation page → treat as success.
-      if (sameContact(existing, data.email, data.phone)) {
-        return NextResponse.json({
-          ok: true,
-          alreadyRegistered: true,
-        });
-      }
-      return NextResponse.json(
-        { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
-        { status: 400 },
-      );
+    if (existing && sameContact(existing, data.email, data.phone)) {
+      // Same household retrying after a lost confirmation page.
+      return NextResponse.json({
+        ok: true,
+        alreadyRegistered: true,
+      });
     }
 
-    const usage = await loadInventoryUsage();
+    const usage = await loadInventoryUsage(existing?.id);
     const stock = isSelectionAvailable(usage, {
       foodMode: data.foodMode,
       foodPack: data.foodPack,
@@ -157,6 +142,45 @@ export async function POST(request: Request) {
     });
     if (!stock.ok) {
       return NextResponse.json({ error: stock.error }, { status: 409 });
+    }
+
+    if (existing) {
+      // Same name + address with updated details → replace in place so a
+      // neighbor is never permanently locked out by an earlier squat.
+      await sql(
+        `update rsvps set
+           email = $2,
+           phone = $3,
+           adults = $4,
+           children = $5,
+           staying_for_movie = $6,
+           food_mode = $7,
+           food_pack = $8,
+           meal_indian = $9,
+           meal_quesadilla = $10,
+           meal_hot_dog = $11,
+           treat_count = $12,
+           beverage_count = $13,
+           notes = $14
+         where id = $1`,
+        [
+          existing.id,
+          data.email || null,
+          data.phone || null,
+          data.adults,
+          data.children,
+          data.stayingForMovie,
+          data.foodMode,
+          data.foodPack,
+          data.mealIndian,
+          data.mealQuesadilla,
+          data.mealHotDog,
+          data.treatCount,
+          data.beverageCount,
+          data.notes || null,
+        ],
+      );
+      return NextResponse.json({ ok: true, updated: true });
     }
 
     await sql<{ id: number | string }>(
@@ -189,32 +213,75 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (
-      /rsvps_address_unit_lower_uidx|rsvps_resident_name_lower_uidx|unique|duplicate/i.test(
-        message,
-      )
-    ) {
-      // Race: another request inserted first. Same contact → success.
+    if (/rsvps_resident_name_address_lower_uidx|unique|duplicate/i.test(message)) {
       try {
-        const existing = await findByNameOrAddress(
+        const raced = await findByNameAndAddress(
           data.residentName,
           data.addressUnit,
         );
-        if (existing && sameContact(existing, data.email, data.phone)) {
+        if (raced && sameContact(raced, data.email, data.phone)) {
           return NextResponse.json({
             ok: true,
             alreadyRegistered: true,
           });
         }
-        return NextResponse.json(
-          { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
-          { status: 400 },
-        );
+        if (raced) {
+          const usage = await loadInventoryUsage(raced.id);
+          const stock = isSelectionAvailable(usage, {
+            foodMode: data.foodMode,
+            foodPack: data.foodPack,
+            mealIndian: data.mealIndian,
+            mealQuesadilla: data.mealQuesadilla,
+            mealHotDog: data.mealHotDog,
+            treatCount: data.treatCount,
+            beverageCount: data.beverageCount,
+          });
+          if (!stock.ok) {
+            return NextResponse.json({ error: stock.error }, { status: 409 });
+          }
+          await sql(
+            `update rsvps set
+               email = $2,
+               phone = $3,
+               adults = $4,
+               children = $5,
+               staying_for_movie = $6,
+               food_mode = $7,
+               food_pack = $8,
+               meal_indian = $9,
+               meal_quesadilla = $10,
+               meal_hot_dog = $11,
+               treat_count = $12,
+               beverage_count = $13,
+               notes = $14
+             where id = $1`,
+            [
+              raced.id,
+              data.email || null,
+              data.phone || null,
+              data.adults,
+              data.children,
+              data.stayingForMovie,
+              data.foodMode,
+              data.foodPack,
+              data.mealIndian,
+              data.mealQuesadilla,
+              data.mealHotDog,
+              data.treatCount,
+              data.beverageCount,
+              data.notes || null,
+            ],
+          );
+          return NextResponse.json({ ok: true, updated: true });
+        }
       } catch {
         // fall through
       }
       return NextResponse.json(
-        { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
+        {
+          error:
+            "Could not complete this RSVP. Please refresh and try again, or contact the organizers.",
+        },
         { status: 400 },
       );
     }

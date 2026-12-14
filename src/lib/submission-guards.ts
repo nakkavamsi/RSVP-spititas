@@ -2,9 +2,9 @@ import { TOTAL_PACKAGE_LIMIT } from "@/lib/inventory-limits";
 import { sql } from "@/lib/db";
 
 /** Global flood brakes — not IP / network rate limits. */
-const RSVP_BURST_LIMIT = 8;
+const RSVP_BURST_LIMIT = 6;
 const RSVP_BURST_MINUTES = 15;
-const FEEDBACK_BURST_LIMIT = 20;
+const FEEDBACK_BURST_LIMIT = 12;
 const FEEDBACK_BURST_MINUTES = 15;
 const FEEDBACK_TOTAL_CAP = 5_000;
 
