@@ -1,5 +1,10 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { issueFormChallenge, verifyFormChallenge } from "@/lib/form-challenge";
+import {
+  BIND_COOKIE,
+  issueFormChallenge,
+  verifyFormChallenge,
+} from "@/lib/form-challenge";
 import { normalizeFeedbackInput } from "@/lib/feedback";
 import { listActiveVendors, saveFeedback } from "@/lib/feedback-store";
 import { assertFeedbackAllowed } from "@/lib/submission-guards";
@@ -11,11 +16,27 @@ const MAX_BODY_BYTES = 16_384;
 export async function GET() {
   const vendors = await listActiveVendors();
   try {
-    const challenge = await issueFormChallenge();
-    return NextResponse.json(
-      { vendors, ...challenge },
+    const jar = await cookies();
+    const existingBind = jar.get(BIND_COOKIE)?.value ?? "";
+    const challenge = issueFormChallenge(existingBind);
+    const response = NextResponse.json(
+      {
+        vendors,
+        formTicket: challenge.formTicket,
+        formIssuedAt: challenge.formIssuedAt,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
+    response.cookies.set({
+      name: BIND_COOKIE,
+      value: challenge.bindId,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24,
+    });
+    return response;
   } catch (error) {
     const message =
       error instanceof Error
@@ -59,8 +80,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  const jar = await cookies();
   const challengeCheck = await verifyFormChallenge(
     record.formTicket ?? record.formChallenge,
+    jar.get(BIND_COOKIE)?.value,
   );
   if (!challengeCheck.ok) {
     return NextResponse.json({ error: challengeCheck.error }, { status: 400 });

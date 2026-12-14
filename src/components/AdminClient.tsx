@@ -41,7 +41,6 @@ export function AdminClient({ adminConfigured }: Props) {
   const [loading, setLoading] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [emailing, setEmailing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [publicSiteOpen, setPublicSiteOpen] = useState(true);
@@ -279,36 +278,6 @@ export function AdminClient({ adminConfigured }: Props) {
     }
   }
 
-  async function onEmailCsv() {
-    if (
-      !window.confirm(
-        "Email the current RSVP CSV to spiritasranch.socialcommittee@gmail.com?",
-      )
-    ) {
-      return;
-    }
-    setEmailing(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const response = await fetch("/api/admin/email-csv", { method: "POST" });
-      const payload = (await response.json()) as {
-        error?: string;
-        to?: string;
-        rowCount?: number;
-      };
-      if (!response.ok) {
-        setError(payload.error || "Could not email the CSV.");
-        return;
-      }
-      setNotice(
-        `CSV emailed to ${payload.to ?? "the committee"} (${payload.rowCount ?? 0} rows).`,
-      );
-    } finally {
-      setEmailing(false);
-    }
-  }
-
   async function onTogglePublicSite() {
     const nextOpen = !publicSiteOpen;
     const confirmLabel = nextOpen
@@ -412,7 +381,7 @@ export function AdminClient({ adminConfigured }: Props) {
           <button type="button" className="ghost-btn" onClick={goHome}>
             Home
           </button>
-          <a className="ghost-btn" href="/feedback">
+          <a className="ghost-btn" href="/">
             Public feedback
           </a>
           <button
@@ -430,14 +399,6 @@ export function AdminClient({ adminConfigured }: Props) {
           <a className="submit-btn" href="/api/admin/csv">
             Download CSV
           </a>
-          <button
-            type="button"
-            className="ghost-btn"
-            onClick={onEmailCsv}
-            disabled={emailing}
-          >
-            {emailing ? "Emailing…" : "Email CSV"}
-          </button>
           <button
             type="button"
             className="ghost-btn"

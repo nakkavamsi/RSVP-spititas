@@ -1,156 +1,190 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { sql } from "@/lib/db";
 
-const MIN_FILL_MS = 2_500;
+const MIN_FILL_MS = 6_000;
 const MAX_AGE_MS = 30 * 60 * 1000;
-/** Cap unused open tickets so ticket farming cannot flood the table. */
-const MAX_OPEN_TICKETS = 120;
-/** Soft global pause when too many unused tickets were minted recently. */
-const MAX_RECENT_ISSUES = 80;
-const RECENT_ISSUE_WINDOW_MINUTES = 5;
+/** Successful submits allowed per browser binder in one hour. */
+const MAX_USES_PER_BIND_HOUR = 2;
+const BIND_COOKIE = "sr_form_bind";
+
+function ticketSecret(): string {
+  const fromEnv =
+    process.env.FORM_TICKET_SECRET?.trim() ||
+    process.env.RSVP_ADMIN_PASSWORD?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    "";
+  return fromEnv === "" ? "local-dev-form-ticket" : fromEnv;
+}
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-async function pruneOldTickets(): Promise<void> {
-  await sql(
-    `delete from form_tickets
-     where issued_at < now() - interval '2 hours'
-        or (used_at is not null and used_at < now() - interval '1 hour')`,
+function b64url(buf: Buffer | string): string {
+  const base = Buffer.isBuffer(buf) ? buf : Buffer.from(buf, "utf8");
+  return base
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function fromB64url(value: string): Buffer {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/");
+  const pad = padded.length % 4 === 0 ? "" : "=".repeat(4 - (padded.length % 4));
+  return Buffer.from(padded + pad, "base64");
+}
+
+function signPayload(payload: string): string {
+  return b64url(
+    createHmac("sha256", ticketSecret()).update(payload).digest(),
   );
 }
 
+function safeEqualText(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
+}
+
+export { BIND_COOKIE };
+
 /**
- * Issue a single-use form ticket stored (hashed) in Postgres.
- * No admin password, shared HMAC key, or IP / network rate limiting.
+ * Issue a signed single-use form ticket without writing an unused DB row.
+ * Bind it to a browser cookie value so scripts must rotate binders.
  */
-export async function issueFormChallenge(): Promise<{
+export function issueFormChallenge(bindRaw?: string | null): {
   formTicket: string;
   formIssuedAt: number;
-}> {
-  // Prune only occasionally to avoid a delete on every public GET.
-  if (Math.random() < 0.08) {
-    try {
-      await pruneOldTickets();
-    } catch {
-      // Table may not exist yet during a race with migrate.
-    }
-  }
-
-  const recent = await sql<{ count: number | string }>(
-    `select count(*)::int as count from form_tickets
-     where used_at is null
-       and issued_at >= now() - ($1::double precision * interval '1 minute')`,
-    [RECENT_ISSUE_WINDOW_MINUTES],
-  );
-  if (Number(recent[0]?.count || 0) >= MAX_RECENT_ISSUES) {
-    throw new Error(
-      "The form is busy right now. Please wait a moment and refresh.",
-    );
-  }
-
-  const open = await sql<{ count: number | string }>(
-    `select count(*)::int as count from form_tickets where used_at is null`,
-  );
-  if (Number(open[0]?.count || 0) >= MAX_OPEN_TICKETS) {
-    // Drop the oldest unused tickets so legitimate residents can continue.
-    await sql(
-      `delete from form_tickets
-       where token_hash in (
-         select token_hash from form_tickets
-         where used_at is null
-         order by issued_at asc
-         limit 40
-       )`,
-    );
-  }
-
-  const formTicket = randomBytes(32).toString("hex");
-  const tokenHash = hashToken(formTicket);
-  const rows = await sql<{ issued_at: string | Date }>(
-    `insert into form_tickets (token_hash, issued_at)
-     values ($1, now())
-     returning issued_at`,
-    [tokenHash],
-  );
-  const issued = rows[0]?.issued_at;
-  const formIssuedAt =
-    issued instanceof Date ? issued.getTime() : Date.parse(String(issued));
-
-  return {
-    formTicket,
-    formIssuedAt: Number.isFinite(formIssuedAt) ? formIssuedAt : Date.now(),
-  };
+  bindId: string;
+} {
+  const bindId =
+    bindRaw && /^[a-f0-9]{32}$/i.test(bindRaw.trim())
+      ? bindRaw.trim().toLowerCase()
+      : randomBytes(16).toString("hex");
+  const formIssuedAt = Date.now();
+  const nonce = randomBytes(16).toString("hex");
+  const payload = `${formIssuedAt}.${nonce}.${bindId}`;
+  const formTicket = `${b64url(payload)}.${signPayload(payload)}`;
+  return { formTicket, formIssuedAt, bindId };
 }
 
 /**
- * Consume a single-use ticket: min fill time, short TTL, one successful use.
- * No IP / network rate limiting.
+ * Consume a signed ticket: min fill time, short TTL, bind cookie match,
+ * one successful use recorded in Postgres (no unused-ticket farming).
  */
 export async function verifyFormChallenge(
   ticketRaw: unknown,
+  bindCookieRaw?: string | null,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const formTicket = String(ticketRaw ?? "").trim();
-  if (!/^[a-f0-9]{64}$/i.test(formTicket)) {
+  const parts = formTicket.split(".");
+  if (parts.length !== 2) {
     return {
       ok: false,
       error: "Please refresh the page and try submitting again.",
     };
   }
 
-  const tokenHash = hashToken(formTicket);
+  let payload: string;
   try {
-    const rows = await sql<{ id: string }>(
-      `update form_tickets
-       set used_at = now()
-       where token_hash = $1
-         and used_at is null
-         and issued_at <= now() - ($2::double precision * interval '1 millisecond')
-         and issued_at >= now() - ($3::double precision * interval '1 millisecond')
-       returning token_hash as id`,
-      [tokenHash, MIN_FILL_MS, MAX_AGE_MS],
+    payload = fromB64url(parts[0]!).toString("utf8");
+  } catch {
+    return {
+      ok: false,
+      error: "Please refresh the page and try submitting again.",
+    };
+  }
+
+  const expectedSig = signPayload(payload);
+  if (!safeEqualText(expectedSig, parts[1]!)) {
+    return {
+      ok: false,
+      error: "Please refresh the page and try submitting again.",
+    };
+  }
+
+  const [issuedRaw, , bindId] = payload.split(".");
+  const formIssuedAt = Number(issuedRaw);
+  if (
+    !Number.isFinite(formIssuedAt) ||
+    !bindId ||
+    !/^[a-f0-9]{32}$/i.test(bindId)
+  ) {
+    return {
+      ok: false,
+      error: "Please refresh the page and try submitting again.",
+    };
+  }
+
+  const bindCookie = String(bindCookieRaw ?? "")
+    .trim()
+    .toLowerCase();
+  if (!bindCookie || !safeEqualText(bindCookie, bindId.toLowerCase())) {
+    return {
+      ok: false,
+      error: "Please refresh the page and try submitting again.",
+    };
+  }
+
+  const age = Date.now() - formIssuedAt;
+  if (age < MIN_FILL_MS) {
+    return {
+      ok: false,
+      error: "Please take a moment to finish the form, then try again.",
+    };
+  }
+  if (age > MAX_AGE_MS) {
+    return {
+      ok: false,
+      error: "This form expired. Please refresh the page and try again.",
+    };
+  }
+
+  const tokenHash = hashToken(formTicket);
+  const bindHash = hashToken(`bind:${bindId.toLowerCase()}`);
+
+  try {
+    const recentUses = await sql<{ count: number | string }>(
+      `select count(*)::int as count from form_tickets
+       where bind_hash = $1
+         and used_at is not null
+         and used_at >= now() - interval '1 hour'`,
+      [bindHash],
     );
-
-    if (rows.length > 0) {
-      return { ok: true };
-    }
-
-    const existing = await sql<{
-      used_at: string | Date | null;
-      issued_at: string | Date;
-    }>(`select used_at, issued_at from form_tickets where token_hash = $1 limit 1`, [
-      tokenHash,
-    ]);
-    const row = existing[0];
-    if (!row) {
+    if (Number(recentUses[0]?.count || 0) >= MAX_USES_PER_BIND_HOUR) {
       return {
         ok: false,
-        error: "Please refresh the page and try submitting again.",
+        error:
+          "This browser already sent several responses. Please wait an hour or try again later.",
       };
     }
-    if (row.used_at) {
+
+    const inserted = await sql<{ id: string }>(
+      `insert into form_tickets (token_hash, issued_at, used_at, bind_hash)
+       values ($1, to_timestamp($2::double precision / 1000.0), now(), $3)
+       on conflict (token_hash) do nothing
+       returning token_hash as id`,
+      [tokenHash, formIssuedAt, bindHash],
+    );
+
+    if (inserted.length === 0) {
       return {
         ok: false,
         error:
           "This form was already used. Please refresh the page and try again.",
       };
     }
-    const issuedAt =
-      row.issued_at instanceof Date
-        ? row.issued_at.getTime()
-        : Date.parse(String(row.issued_at));
-    const age = Date.now() - issuedAt;
-    if (age < MIN_FILL_MS) {
-      return {
-        ok: false,
-        error: "Please take a moment to finish the form, then try again.",
-      };
+
+    if (Math.random() < 0.05) {
+      await sql(
+        `delete from form_tickets
+         where used_at is not null and used_at < now() - interval '2 days'`,
+      );
     }
-    return {
-      ok: false,
-      error: "This form expired. Please refresh the page and try again.",
-    };
+
+    return { ok: true };
   } catch {
     return {
       ok: false,

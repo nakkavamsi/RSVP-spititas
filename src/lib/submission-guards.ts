@@ -1,16 +1,28 @@
+import { TOTAL_PACKAGE_LIMIT } from "@/lib/inventory-limits";
 import { sql } from "@/lib/db";
 
 /** Global flood brakes — not IP / network rate limits. */
-const RSVP_BURST_LIMIT = 25;
-const RSVP_BURST_MINUTES = 10;
-const FEEDBACK_BURST_LIMIT = 40;
-const FEEDBACK_BURST_MINUTES = 10;
+const RSVP_BURST_LIMIT = 8;
+const RSVP_BURST_MINUTES = 15;
+const FEEDBACK_BURST_LIMIT = 20;
+const FEEDBACK_BURST_MINUTES = 15;
 const FEEDBACK_TOTAL_CAP = 5_000;
 
 export async function assertRsvpBurstAllowed(): Promise<
   { ok: true } | { ok: false; error: string }
 > {
   try {
+    const total = await sql<{ count: number | string }>(
+      `select count(*)::int as count from rsvps`,
+    );
+    if (Number(total[0]?.count || 0) >= TOTAL_PACKAGE_LIMIT) {
+      return {
+        ok: false,
+        error:
+          "RSVPs are full for this event. Please contact the organizers if you still need help.",
+      };
+    }
+
     const rows = await sql<{ count: number | string }>(
       `select count(*)::int as count from rsvps
        where created_at >= now() - ($1::double precision * interval '1 minute')`,

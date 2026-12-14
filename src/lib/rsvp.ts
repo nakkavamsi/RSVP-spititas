@@ -70,9 +70,9 @@ export function isValidResidentAddress(value: string): boolean {
   );
 }
 
-/** Generic duplicate message — does not reveal whether name or address matched. */
+/** Generic save failure — does not reveal whether a name or address matched. */
 export const HOUSEHOLD_ALREADY_REGISTERED_ERROR =
-  "This household is already registered. If that was you, try again with the same email and phone to see your confirmation, or contact the organizers.";
+  "Could not complete this RSVP. Please refresh and try again, or contact the organizers.";
 
 /** @deprecated Prefer HOUSEHOLD_ALREADY_REGISTERED_ERROR (no name/address oracle). */
 export const ADDRESS_ALREADY_RESERVED_ERROR = HOUSEHOLD_ALREADY_REGISTERED_ERROR;

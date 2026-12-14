@@ -1,6 +1,7 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { verifyFormChallenge } from "@/lib/form-challenge";
+import { BIND_COOKIE, verifyFormChallenge } from "@/lib/form-challenge";
 import {
   isSelectionAvailable,
   loadInventoryUsage,
@@ -104,9 +105,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
+  const jar = await cookies();
   const challengeCheck = await verifyFormChallenge(
     (body as { formTicket?: unknown }).formTicket ??
       (body as { formChallenge?: unknown }).formChallenge,
+    jar.get(BIND_COOKIE)?.value,
   );
   if (!challengeCheck.ok) {
     return NextResponse.json({ error: challengeCheck.error }, { status: 400 });
@@ -115,6 +118,11 @@ export async function POST(request: Request) {
   const parsed = normalizeRsvpInput(body);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const burst = await assertRsvpBurstAllowed();
+  if (!burst.ok) {
+    return NextResponse.json({ error: burst.error }, { status: 429 });
   }
 
   const data = parsed.data;
@@ -133,13 +141,8 @@ export async function POST(request: Request) {
       }
       return NextResponse.json(
         { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
-        { status: 409 },
+        { status: 400 },
       );
-    }
-
-    const burst = await assertRsvpBurstAllowed();
-    if (!burst.ok) {
-      return NextResponse.json({ error: burst.error }, { status: 429 });
     }
 
     const usage = await loadInventoryUsage();
@@ -156,7 +159,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: stock.error }, { status: 409 });
     }
 
-    const rows = await sql<{ id: number | string }>(
+    await sql<{ id: number | string }>(
       `insert into rsvps (
         resident_name, address_unit, email, phone, adults, children,
         staying_for_movie, food_mode, food_pack, meal_indian, meal_quesadilla,
@@ -205,14 +208,14 @@ export async function POST(request: Request) {
         }
         return NextResponse.json(
           { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
-          { status: 409 },
+          { status: 400 },
         );
       } catch {
         // fall through
       }
       return NextResponse.json(
         { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
-        { status: 409 },
+        { status: 400 },
       );
     }
     console.error("rsvp insert failed", error);
