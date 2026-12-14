@@ -9,10 +9,11 @@ const MAX_USES_PER_BIND_HOUR = 3;
 /** Ticket refreshes per binder per hour (after the binder cookie exists). */
 const MAX_TICKETS_PER_BIND_HOUR = 6;
 /**
- * New binder cookies per 15 minutes (global). Limits cookie-rotation farming
- * without IP / network rate limiting.
+ * Soft ceiling on brand-new binder cookies (global). Kept high so a few
+ * noisy sessions cannot pause the whole neighborhood; per-browser submit
+ * caps still apply after the cookie exists.
  */
-const MAX_NEW_BINDS_PER_WINDOW = 20;
+const MAX_NEW_BINDS_PER_WINDOW = 500;
 const NEW_BIND_WINDOW_MS = 15 * 60 * 1000;
 const BIND_COOKIE = "sr_form_bind";
 

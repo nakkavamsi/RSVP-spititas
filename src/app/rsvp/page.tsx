@@ -60,7 +60,7 @@ export default async function HomePage() {
                   </p>
                 )}
                 <p className="cta cta-disabled" role="status">
-                  Online RSVP is closed
+                  Online RSVP is on hold
                 </p>
               </>
             )}
@@ -71,7 +71,7 @@ export default async function HomePage() {
       <section className="rsvp-section" id="rsvp" aria-labelledby="rsvp-title">
         <div className="rsvp-intro">
           <h2 id="rsvp-title">
-            {publicSiteOpen ? "Save your spot" : "RSVPs are closed"}
+            {publicSiteOpen ? "Save your spot" : "RSVP is on hold"}
           </h2>
           {publicSiteOpen ? (
             <p>
@@ -80,9 +80,9 @@ export default async function HomePage() {
             </p>
           ) : (
             <p>
-              Online RSVP is offline for now.
+              Online RSVP is set aside for now while we collect event feedback.
               {publicFeedbackOpen
-                ? " The event feedback page stays open so neighbors can still share ratings and comments."
+                ? " Please use the feedback page to share ratings and comments."
                 : " Event feedback is also closed right now."}
             </p>
           )}
@@ -94,7 +94,7 @@ export default async function HomePage() {
           ) : null}
           {!publicSiteOpen ? (
             <p className="sample-banner" role="status">
-              RSVP submissions are paused. Organizers can reopen RSVP from
+              RSVP submissions are on hold. Organizers can reopen RSVP from
               admin anytime
               {publicFeedbackOpen
                 ? "; feedback remains available."
@@ -106,7 +106,7 @@ export default async function HomePage() {
           <RsvpForm />
         ) : (
           <div className="closed-panel" role="status">
-            <p className="closed-kicker">RSVP offline</p>
+            <p className="closed-kicker">RSVP on hold</p>
             <p>
               {publicFeedbackOpen ? (
                 <>

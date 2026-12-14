@@ -24,7 +24,7 @@ export default async function HomePage() {
           <div className="cta-group">
             {publicFeedbackOpen ? (
               <a className="ghost-btn" href="/rsvp">
-                RSVP home
+                Event details
               </a>
             ) : (
               <>
@@ -32,7 +32,7 @@ export default async function HomePage() {
                   Feedback is closed
                 </p>
                 <a className="ghost-btn" href="/rsvp">
-                  RSVP home
+                  Event details
                 </a>
               </>
             )}
@@ -106,7 +106,7 @@ export default async function HomePage() {
         <div className="footer-bottom">
           <div className="footer-links">
             <a className="admin-link" href="/rsvp">
-              RSVP home
+              Event details
             </a>
             <a className="admin-link" href="/admin">
               Organizer admin
