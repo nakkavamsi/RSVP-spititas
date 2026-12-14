@@ -143,8 +143,19 @@ export function averageOf(values: number[]): number | null {
 
 export function toFeedbackCsv(rows: FeedbackRow[]): string {
   const escape = (value: unknown) => {
-    const text = String(value ?? "");
-    if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+    let text =
+      value === null || value === undefined
+        ? ""
+        : value instanceof Date
+          ? value.toISOString()
+          : String(value);
+    // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR).
+    if (/^[\t\r =+\-@]/.test(text)) {
+      text = `'${text}`;
+    }
+    if (/[",\n\r]/.test(text)) {
+      return `"${text.replace(/"/g, '""')}"`;
+    }
     return text;
   };
 

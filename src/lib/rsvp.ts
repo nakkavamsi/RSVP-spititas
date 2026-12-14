@@ -70,11 +70,15 @@ export function isValidResidentAddress(value: string): boolean {
   );
 }
 
-export const ADDRESS_ALREADY_RESERVED_ERROR =
-  "This address is already reserved. Please use a different address or contact the organizers if you already RSVP’d.";
+/** Generic duplicate message — does not reveal whether name or address matched. */
+export const HOUSEHOLD_ALREADY_REGISTERED_ERROR =
+  "This household is already registered. If that was you, try again with the same email and phone to see your confirmation, or contact the organizers.";
 
-export const NAME_ALREADY_RESERVED_ERROR =
-  "This resident full name is already reserved. Please use a different name or contact the organizers if you already RSVP’d.";
+/** @deprecated Prefer HOUSEHOLD_ALREADY_REGISTERED_ERROR (no name/address oracle). */
+export const ADDRESS_ALREADY_RESERVED_ERROR = HOUSEHOLD_ALREADY_REGISTERED_ERROR;
+
+/** @deprecated Prefer HOUSEHOLD_ALREADY_REGISTERED_ERROR (no name/address oracle). */
+export const NAME_ALREADY_RESERVED_ERROR = HOUSEHOLD_ALREADY_REGISTERED_ERROR;
 
 export function normalizeRsvpInput(raw: unknown):
   | { ok: true; data: RsvpInput }
