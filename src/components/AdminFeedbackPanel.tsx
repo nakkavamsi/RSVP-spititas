@@ -136,7 +136,9 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
             </strong>
           </li>
           <li>
-            <span>Social committee average</span>
+            <span>
+              Event organisation &amp; Coordination by Social committee average
+            </span>
             <strong>
               (
               {summary?.committeeAverage == null
@@ -250,8 +252,10 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
             <tr>
               <th>Submitted</th>
               <th>Overall</th>
-              <th>Committee</th>
-              <th>Committee comment</th>
+              <th>
+                Event organisation &amp; Coordination by Social committee
+              </th>
+              <th>Organisation comment</th>
               <th>Movie</th>
               <th>Movie comment</th>
               <th>Vendors</th>

@@ -81,7 +81,8 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
   if (committeeRating === null) {
     return {
       ok: false,
-      error: "Please rate the social committee from 1 to 5.",
+      error:
+        "Please rate Event organisation & Coordination by Social committee from 1 to 5.",
     };
   }
 

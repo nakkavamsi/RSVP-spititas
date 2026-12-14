@@ -107,7 +107,9 @@ export function FeedbackForm() {
       reasons.push("Choose an overall event rating (1–5).");
     }
     if (committeeRating === "") {
-      reasons.push("Choose a social committee rating (1–5).");
+      reasons.push(
+        "Choose an Event organisation & Coordination by Social committee rating (1–5).",
+      );
     }
     if (movieRating === "") {
       reasons.push("Choose an outdoor movie rating (1–5).");
@@ -256,8 +258,9 @@ export function FeedbackForm() {
   return (
     <form className="rsvp-form feedback-form reveal" onSubmit={onSubmit}>
       <p className="hint">
-        Anonymous feedback for neighbors, vendors, and the social committee.
-        Ratings are whole numbers from 1 (needs work) to 5 (loved it).
+        Anonymous feedback for neighbors, vendors, and Event organisation
+        &amp; Coordination by Social committee. Ratings are whole numbers from
+        1 (needs work) to 5 (loved it).
       </p>
 
       {loading ? <p className="hint">Loading vendors…</p> : null}
@@ -292,7 +295,7 @@ export function FeedbackForm() {
 
       <fieldset className="feedback-block">
         <legend>
-          Social committee{" "}
+          Event organisation &amp; Coordination by Social committee{" "}
           <span className="req" aria-hidden="true">
             *
           </span>
@@ -300,7 +303,7 @@ export function FeedbackForm() {
         <div
           className="rating-row"
           role="radiogroup"
-          aria-label="Social committee rating"
+          aria-label="Event organisation and Coordination by Social committee rating"
         >
           {RATING_OPTIONS.map((value) => (
             <label key={`committee-${value}`} className="rating-choice">
@@ -316,7 +319,9 @@ export function FeedbackForm() {
           ))}
         </div>
         <div className="field">
-          <label htmlFor="committeeComment">Committee comment (optional)</label>
+          <label htmlFor="committeeComment">
+            Event organisation comment (optional)
+          </label>
           <textarea
             id="committeeComment"
             rows={3}
