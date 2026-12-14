@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { AdminFeedbackPanel } from "@/components/AdminFeedbackPanel";
 import { summarizeFood } from "@/lib/food";
 
 type RsvpRow = {
@@ -45,6 +46,7 @@ export function AdminClient({ adminConfigured }: Props) {
   const [search, setSearch] = useState("");
   const [publicSiteOpen, setPublicSiteOpen] = useState(true);
   const [togglingSite, setTogglingSite] = useState(false);
+  const [adminTab, setAdminTab] = useState<"rsvps" | "feedback">("rsvps");
 
   const loadSiteStatus = useCallback(async () => {
     const response = await fetch("/api/admin/site-status");
@@ -393,13 +395,15 @@ export function AdminClient({ adminConfigured }: Props) {
     <div className="admin-shell">
       <header className="admin-header">
         <div>
-          <h1>Winter Holiday RSVPs</h1>
+          <h1>Winter Holiday admin</h1>
           <p>
-            {rows.length} responses · {totalGuests} guests
-            {searchNeedle
-              ? ` · showing ${visibleRows.length} match${visibleRows.length === 1 ? "" : "es"}`
-              : ""}
-            {selectedCount > 0 ? ` · ${selectedCount} selected` : ""}
+            {adminTab === "rsvps"
+              ? `${rows.length} responses · ${totalGuests} guests${
+                  searchNeedle
+                    ? ` · showing ${visibleRows.length} match${visibleRows.length === 1 ? "" : "es"}`
+                    : ""
+                }${selectedCount > 0 ? ` · ${selectedCount} selected` : ""}`
+              : "Event feedback · vendor ratings · averages"}
             {" · "}
             Public form: {publicSiteOpen ? "open" : "closed"}
           </p>
@@ -408,6 +412,9 @@ export function AdminClient({ adminConfigured }: Props) {
           <button type="button" className="ghost-btn" onClick={goHome}>
             Home
           </button>
+          <a className="ghost-btn" href="/feedback">
+            Public feedback
+          </a>
           <button
             type="button"
             className={publicSiteOpen ? "ghost-btn danger-btn" : "submit-btn"}
@@ -470,121 +477,153 @@ export function AdminClient({ adminConfigured }: Props) {
         </p>
       ) : null}
 
-      {loading ? <p className="hint">Loading…</p> : null}
-
-      <div className="field admin-search">
-        <label htmlFor="adminSearch">Find an RSVP</label>
-        <input
-          id="adminSearch"
-          type="search"
-          placeholder="Search name, address, email, or phone"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <div className="admin-tabs" role="tablist" aria-label="Admin sections">
+        <button
+          type="button"
+          role="tab"
+          className={adminTab === "rsvps" ? "admin-tab active" : "admin-tab"}
+          aria-selected={adminTab === "rsvps"}
+          onClick={() => setAdminTab("rsvps")}
+        >
+          RSVPs
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className={adminTab === "feedback" ? "admin-tab active" : "admin-tab"}
+          aria-selected={adminTab === "feedback"}
+          onClick={() => setAdminTab("feedback")}
+        >
+          Feedback
+        </button>
       </div>
 
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th className="select-col">
-                <input
-                  type="checkbox"
-                  aria-label="Select all visible RSVPs"
-                  checked={allSelected}
-                  disabled={visibleRows.length === 0}
-                  onChange={(e) => toggleAll(e.target.checked)}
-                />
-              </th>
-              <th>Full name</th>
-              <th>Full address</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Adults</th>
-              <th>Children</th>
-              <th>Movie</th>
-              <th>Food</th>
-              <th>Indian</th>
-              <th>Quesadilla</th>
-              <th>Hot dog</th>
-              <th>Treat</th>
-              <th>Drink</th>
-              <th>Notes</th>
-              <th>Submitted</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={16}>No RSVPs yet.</td>
-              </tr>
-            ) : visibleRows.length === 0 ? (
-              <tr>
-                <td colSpan={16}>No RSVPs match that search.</td>
-              </tr>
-            ) : (
-              visibleRows.map((row) => {
-                const key = rowKey(row.id);
-                const isChecked = selected.has(key);
-                return (
-                  <tr key={key} className={isChecked ? "row-selected" : undefined}>
-                    <td className="select-col">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${row.resident_name}`}
-                        checked={isChecked}
-                        onChange={(e) => toggleRow(row.id, e.target.checked)}
-                      />
-                    </td>
-                    <td>{row.resident_name}</td>
-                    <td>{row.address_unit}</td>
-                    <td>{row.email || "—"}</td>
-                    <td>{row.phone || "—"}</td>
-                    <td>{row.adults}</td>
-                    <td>{row.children}</td>
-                    <td>{row.staying_for_movie ? "Yes" : "No"}</td>
-                    <td>{summarizeFood(row)}</td>
-                    <td>{row.meal_indian}</td>
-                    <td>{row.meal_quesadilla}</td>
-                    <td>{row.meal_hot_dog}</td>
-                    <td>{row.treat_count}</td>
-                    <td>{row.beverage_count}</td>
-                    <td>{row.notes || "—"}</td>
-                    <td>
-                      {new Date(row.created_at).toLocaleString("en-US", {
-                        timeZone: "America/Chicago",
-                      })}
-                    </td>
+      {adminTab === "feedback" ? (
+        <AdminFeedbackPanel onUnauthorized={() => setAuthed(false)} />
+      ) : (
+        <>
+          {loading ? <p className="hint">Loading…</p> : null}
+
+          <div className="field admin-search">
+            <label htmlFor="adminSearch">Find an RSVP</label>
+            <input
+              id="adminSearch"
+              type="search"
+              placeholder="Search name, address, email, or phone"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th className="select-col">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all visible RSVPs"
+                      checked={allSelected}
+                      disabled={visibleRows.length === 0}
+                      onChange={(e) => toggleAll(e.target.checked)}
+                    />
+                  </th>
+                  <th>Full name</th>
+                  <th>Full address</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Adults</th>
+                  <th>Children</th>
+                  <th>Movie</th>
+                  <th>Food</th>
+                  <th>Indian</th>
+                  <th>Quesadilla</th>
+                  <th>Hot dog</th>
+                  <th>Treat</th>
+                  <th>Drink</th>
+                  <th>Notes</th>
+                  <th>Submitted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={16}>No RSVPs yet.</td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                ) : visibleRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={16}>No RSVPs match that search.</td>
+                  </tr>
+                ) : (
+                  visibleRows.map((row) => {
+                    const key = rowKey(row.id);
+                    const isChecked = selected.has(key);
+                    return (
+                      <tr
+                        key={key}
+                        className={isChecked ? "row-selected" : undefined}
+                      >
+                        <td className="select-col">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${row.resident_name}`}
+                            checked={isChecked}
+                            onChange={(e) =>
+                              toggleRow(row.id, e.target.checked)
+                            }
+                          />
+                        </td>
+                        <td>{row.resident_name}</td>
+                        <td>{row.address_unit}</td>
+                        <td>{row.email || "—"}</td>
+                        <td>{row.phone || "—"}</td>
+                        <td>{row.adults}</td>
+                        <td>{row.children}</td>
+                        <td>{row.staying_for_movie ? "Yes" : "No"}</td>
+                        <td>{summarizeFood(row)}</td>
+                        <td>{row.meal_indian}</td>
+                        <td>{row.meal_quesadilla}</td>
+                        <td>{row.meal_hot_dog}</td>
+                        <td>{row.treat_count}</td>
+                        <td>{row.beverage_count}</td>
+                        <td>{row.notes || "—"}</td>
+                        <td>
+                          {new Date(row.created_at).toLocaleString("en-US", {
+                            timeZone: "America/Chicago",
+                          })}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
 
-      <section
-        className="admin-meal-summary"
-        aria-label="Meal selection value counts"
-      >
-        <h2>Meal selection counts</h2>
-        <p className="hint">
-          Same style as a spreadsheet value filter — each unique pack or manual
-          combo, with how many residents chose it.
-        </p>
-        <ul className="admin-meal-value-list">
-          <li>
-            <span>Total</span>
-            <strong>({rows.length})</strong>
-          </li>
-          {mealSelectionCounts.map((entry) => (
-            <li key={entry.label}>
-              <span>{entry.label}</span>
-              <strong>({entry.count})</strong>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <section
+            className="admin-meal-summary"
+            aria-label="Meal selection value counts"
+          >
+            <h2>Meal selection counts</h2>
+            <p className="hint">
+              Same style as a spreadsheet value filter — each unique pack or
+              manual combo, with how many residents chose it.
+            </p>
+            <ul className="admin-meal-value-list">
+              <li>
+                <span>Total</span>
+                <strong>({rows.length})</strong>
+              </li>
+              {mealSelectionCounts.map((entry) => (
+                <li key={entry.label}>
+                  <span>{entry.label}</span>
+                  <strong>({entry.count})</strong>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
     </div>
   );
 }
