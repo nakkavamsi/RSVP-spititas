@@ -38,6 +38,9 @@ export default async function HomePage() {
                 Online RSVP is closed
               </p>
             )}
+            <a className="ghost-btn hero-feedback-link" href="/feedback">
+              Share event feedback
+            </a>
           </div>
         </div>
       </section>
@@ -155,9 +158,14 @@ export default async function HomePage() {
         </section>
 
         <div className="footer-bottom">
-          <a className="admin-link" href="/admin">
-            Organizer admin
-          </a>
+          <div className="footer-links">
+            <a className="admin-link" href="/feedback">
+              Event feedback
+            </a>
+            <a className="admin-link" href="/admin">
+              Organizer admin
+            </a>
+          </div>
           <p className="designer-credit">Designed by Vamsi Nakka</p>
         </div>
       </footer>
