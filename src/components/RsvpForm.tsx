@@ -129,7 +129,7 @@ export function RsvpForm() {
     update(key, wholeNumberInput(raw));
   }
 
-  async function refreshInventory(): Promise<{
+  async function refreshInventory(retry = true): Promise<{
     formTicket: string;
     formIssuedAt: number;
   } | null> {
@@ -138,16 +138,14 @@ export function RsvpForm() {
         cache: "no-store",
       });
       if (!response.ok) return null;
-      const snapshot = (await response.json()) as InventorySnapshot;
+      const snapshot = (await response.json()) as InventorySnapshot & {
+        bindPending?: boolean;
+      };
       setInventory(snapshot);
       const ticket = String(
         snapshot.formTicket || snapshot.formChallenge || "",
       ).trim();
       const issuedAt = Number(snapshot.formIssuedAt || 0);
-      if (ticket && issuedAt > 0) {
-        setFormTicket(ticket);
-        setFormIssuedAt(issuedAt);
-      }
       setForm((prev) => {
         if (prev.foodMode !== "preset" || prev.foodPack === "") return prev;
         const current = snapshot.packs.find((p) => p.pack === prev.foodPack);
@@ -155,9 +153,17 @@ export function RsvpForm() {
         // Clear sold-out choice so the guest picks again — never auto-select.
         return { ...prev, foodPack: "" };
       });
-      return ticket && issuedAt > 0
-        ? { formTicket: ticket, formIssuedAt: issuedAt }
-        : null;
+      if (ticket && issuedAt > 0) {
+        setFormTicket(ticket);
+        setFormIssuedAt(issuedAt);
+        return { formTicket: ticket, formIssuedAt: issuedAt };
+      }
+      // First response only sets the binder cookie — fetch again for a ticket.
+      if (retry && (snapshot.bindPending || !ticket)) {
+        await new Promise((resolve) => window.setTimeout(resolve, 200));
+        return refreshInventory(false);
+      }
+      return null;
     } catch {
       // Keep last known inventory on network blips.
       return null;

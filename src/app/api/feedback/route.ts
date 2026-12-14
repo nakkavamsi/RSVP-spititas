@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
   BIND_COOKIE,
+  beginFormBind,
+  formBindCookieOptions,
   issueFormChallenge,
   verifyFormChallenge,
 } from "@/lib/form-challenge";
@@ -32,25 +34,58 @@ export async function GET() {
   try {
     const jar = await cookies();
     const existingBind = jar.get(BIND_COOKIE)?.value ?? "";
-    const challenge = issueFormChallenge(existingBind);
+    if (!existingBind) {
+      const started = await beginFormBind();
+      if (!started.ok) {
+        return NextResponse.json(
+          {
+            publicFeedbackOpen: true,
+            vendors,
+            formTicket: "",
+            formIssuedAt: 0,
+            error: started.error,
+          },
+          { status: 429, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      const response = NextResponse.json(
+        {
+          publicFeedbackOpen: true,
+          vendors,
+          formTicket: "",
+          formIssuedAt: 0,
+          bindPending: true,
+        },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+      response.cookies.set(formBindCookieOptions(started.bindId));
+      return response;
+    }
+
+    const issued = await issueFormChallenge(existingBind);
+    if (!issued.ok) {
+      return NextResponse.json(
+        {
+          publicFeedbackOpen: true,
+          vendors,
+          formTicket: "",
+          formIssuedAt: 0,
+          error: issued.error,
+        },
+        { status: 429, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     const response = NextResponse.json(
       {
         publicFeedbackOpen: true,
         vendors,
-        formTicket: challenge.formTicket,
-        formIssuedAt: challenge.formIssuedAt,
+        formTicket: issued.challenge.formTicket,
+        formIssuedAt: issued.challenge.formIssuedAt,
       },
       { headers: { "Cache-Control": "no-store" } },
     );
-    response.cookies.set({
-      name: BIND_COOKIE,
-      value: challenge.bindId,
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24,
-    });
+    response.cookies.set(formBindCookieOptions(issued.challenge.bindId));
     return response;
   } catch (error) {
     const message =
