@@ -47,19 +47,51 @@ function sameContact(
   );
 }
 
-/** Match only when both resident name and address agree. */
-async function findByNameAndAddress(
+function sameNameAndAddress(
+  row: ExistingRsvp,
+  residentName: string,
+  addressUnit: string,
+): boolean {
+  return (
+    row.resident_name.trim().toLowerCase() === residentName.trim().toLowerCase() &&
+    row.address_unit.trim().toLowerCase() === addressUnit.trim().toLowerCase()
+  );
+}
+
+/** Exact household retry: name + address + email + phone all match. */
+function isExactRegisteredRetry(
+  row: ExistingRsvp,
+  residentName: string,
+  addressUnit: string,
+  email: string,
+  phone: string,
+): boolean {
+  return (
+    sameNameAndAddress(row, residentName, addressUnit) &&
+    sameContact(row, email, phone)
+  );
+}
+
+/** Reject repeat full name or repeat address separately (case-insensitive). */
+async function findByNameOrAddress(
   residentName: string,
   addressUnit: string,
 ): Promise<ExistingRsvp | null> {
-  const rows = await sql<ExistingRsvp>(
+  const byName = await sql<ExistingRsvp>(
     `select id, resident_name, address_unit, email, phone from rsvps
      where lower(resident_name) = lower($1)
-       and lower(address_unit) = lower($2)
      limit 1`,
-    [residentName, addressUnit],
+    [residentName],
   );
-  return rows[0] ?? null;
+  if (byName[0]) return byName[0];
+
+  const byAddress = await sql<ExistingRsvp>(
+    `select id, resident_name, address_unit, email, phone from rsvps
+     where lower(address_unit) = lower($1)
+     limit 1`,
+    [addressUnit],
+  );
+  return byAddress[0] ?? null;
 }
 
 export async function POST(request: Request) {
@@ -121,13 +153,22 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
   try {
-    const existing = await findByNameAndAddress(
+    const existing = await findByNameOrAddress(
       data.residentName,
       data.addressUnit,
     );
     if (existing) {
-      // Only the same email + phone may retry; never overwrite another contact.
-      if (sameContact(existing, data.email, data.phone)) {
+      // Soft retry only when name, address, email, and phone all match.
+      // Never overwrite another household's RSVP.
+      if (
+        isExactRegisteredRetry(
+          existing,
+          data.residentName,
+          data.addressUnit,
+          data.email,
+          data.phone,
+        )
+      ) {
         return NextResponse.json({
           ok: true,
           alreadyRegistered: true,
@@ -183,13 +224,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (/rsvps_resident_name_address_lower_uidx|unique|duplicate/i.test(message)) {
+    if (
+      /rsvps_address_unit_lower_uidx|rsvps_resident_name_lower_uidx|unique|duplicate/i.test(
+        message,
+      )
+    ) {
       try {
-        const raced = await findByNameAndAddress(
+        const existing = await findByNameOrAddress(
           data.residentName,
           data.addressUnit,
         );
-        if (raced && sameContact(raced, data.email, data.phone)) {
+        if (
+          existing &&
+          isExactRegisteredRetry(
+            existing,
+            data.residentName,
+            data.addressUnit,
+            data.email,
+            data.phone,
+          )
+        ) {
           return NextResponse.json({
             ok: true,
             alreadyRegistered: true,
