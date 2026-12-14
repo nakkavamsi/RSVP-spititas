@@ -170,7 +170,7 @@ type FeedbackVendorRow = {
   feedback_id: number | string;
   vendor_id: number | string | null;
   vendor_name: string;
-  rating: number | string;
+  rating: number | string | null;
   comment: string | null;
 };
 
@@ -196,7 +196,10 @@ export async function listFeedbackRows(): Promise<FeedbackRow[]> {
     list.push({
       vendor_id: row.vendor_id === null ? null : Number(row.vendor_id),
       vendor_name: row.vendor_name,
-      rating: Number(row.rating),
+      rating:
+        row.rating === null || row.rating === undefined
+          ? null
+          : Number(row.rating),
       comment: row.comment,
     });
     byFeedback.set(key, list);
@@ -242,7 +245,9 @@ export async function summarizeFeedback(
         vendorName: vendor.vendor_name,
         ratings: [],
       };
-      bucket.ratings.push(vendor.rating);
+      if (vendor.rating !== null && Number.isFinite(vendor.rating)) {
+        bucket.ratings.push(vendor.rating);
+      }
       vendorBuckets.set(key, bucket);
     }
   }

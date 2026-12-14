@@ -1,10 +1,11 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import type {
-  FeedbackRow,
-  FeedbackSummary,
-  FeedbackVendor,
+import {
+  formatRatingOrNa,
+  type FeedbackRow,
+  type FeedbackSummary,
+  type FeedbackVendor,
 } from "@/lib/feedback";
 
 type Props = {
@@ -290,14 +291,15 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
                   <td>{row.overall_rating}</td>
                   <td>{row.committee_rating}</td>
                   <td>{row.committee_comment || "—"}</td>
-                  <td>{row.movie_rating == null ? "—" : row.movie_rating}</td>
+                  <td>{formatRatingOrNa(row.movie_rating)}</td>
                   <td>{row.movie_comment || "—"}</td>
                   <td>
                     <ul className="feedback-vendor-cell">
                       {row.vendors.map((vendor, index) => (
                         <li key={`${row.id}-${index}`}>
                           <strong>
-                            {vendor.vendor_name}: {vendor.rating}
+                            {vendor.vendor_name}:{" "}
+                            {formatRatingOrNa(vendor.rating)}
                           </strong>
                           {vendor.comment ? ` — ${vendor.comment}` : ""}
                         </li>
