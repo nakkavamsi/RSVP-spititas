@@ -6,7 +6,10 @@ import {
   isSelectionAvailable,
   loadInventoryUsage,
 } from "@/lib/inventory";
-import { normalizeRsvpInput } from "@/lib/rsvp";
+import {
+  HOUSEHOLD_ALREADY_REGISTERED_ERROR,
+  normalizeRsvpInput,
+} from "@/lib/rsvp";
 import { isPublicSiteOpen } from "@/lib/site-settings";
 import { assertRsvpBurstAllowed } from "@/lib/submission-guards";
 
@@ -122,15 +125,21 @@ export async function POST(request: Request) {
       data.residentName,
       data.addressUnit,
     );
-    if (existing && sameContact(existing, data.email, data.phone)) {
-      // Same household retrying after a lost confirmation page.
-      return NextResponse.json({
-        ok: true,
-        alreadyRegistered: true,
-      });
+    if (existing) {
+      // Only the same email + phone may retry; never overwrite another contact.
+      if (sameContact(existing, data.email, data.phone)) {
+        return NextResponse.json({
+          ok: true,
+          alreadyRegistered: true,
+        });
+      }
+      return NextResponse.json(
+        { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
+        { status: 400 },
+      );
     }
 
-    const usage = await loadInventoryUsage(existing?.id);
+    const usage = await loadInventoryUsage();
     const stock = isSelectionAvailable(usage, {
       foodMode: data.foodMode,
       foodPack: data.foodPack,
@@ -142,45 +151,6 @@ export async function POST(request: Request) {
     });
     if (!stock.ok) {
       return NextResponse.json({ error: stock.error }, { status: 409 });
-    }
-
-    if (existing) {
-      // Same name + address with updated details → replace in place so a
-      // neighbor is never permanently locked out by an earlier squat.
-      await sql(
-        `update rsvps set
-           email = $2,
-           phone = $3,
-           adults = $4,
-           children = $5,
-           staying_for_movie = $6,
-           food_mode = $7,
-           food_pack = $8,
-           meal_indian = $9,
-           meal_quesadilla = $10,
-           meal_hot_dog = $11,
-           treat_count = $12,
-           beverage_count = $13,
-           notes = $14
-         where id = $1`,
-        [
-          existing.id,
-          data.email || null,
-          data.phone || null,
-          data.adults,
-          data.children,
-          data.stayingForMovie,
-          data.foodMode,
-          data.foodPack,
-          data.mealIndian,
-          data.mealQuesadilla,
-          data.mealHotDog,
-          data.treatCount,
-          data.beverageCount,
-          data.notes || null,
-        ],
-      );
-      return NextResponse.json({ ok: true, updated: true });
     }
 
     await sql<{ id: number | string }>(
@@ -225,63 +195,11 @@ export async function POST(request: Request) {
             alreadyRegistered: true,
           });
         }
-        if (raced) {
-          const usage = await loadInventoryUsage(raced.id);
-          const stock = isSelectionAvailable(usage, {
-            foodMode: data.foodMode,
-            foodPack: data.foodPack,
-            mealIndian: data.mealIndian,
-            mealQuesadilla: data.mealQuesadilla,
-            mealHotDog: data.mealHotDog,
-            treatCount: data.treatCount,
-            beverageCount: data.beverageCount,
-          });
-          if (!stock.ok) {
-            return NextResponse.json({ error: stock.error }, { status: 409 });
-          }
-          await sql(
-            `update rsvps set
-               email = $2,
-               phone = $3,
-               adults = $4,
-               children = $5,
-               staying_for_movie = $6,
-               food_mode = $7,
-               food_pack = $8,
-               meal_indian = $9,
-               meal_quesadilla = $10,
-               meal_hot_dog = $11,
-               treat_count = $12,
-               beverage_count = $13,
-               notes = $14
-             where id = $1`,
-            [
-              raced.id,
-              data.email || null,
-              data.phone || null,
-              data.adults,
-              data.children,
-              data.stayingForMovie,
-              data.foodMode,
-              data.foodPack,
-              data.mealIndian,
-              data.mealQuesadilla,
-              data.mealHotDog,
-              data.treatCount,
-              data.beverageCount,
-              data.notes || null,
-            ],
-          );
-          return NextResponse.json({ ok: true, updated: true });
-        }
       } catch {
         // fall through
       }
       return NextResponse.json(
-        {
-          error:
-            "Could not complete this RSVP. Please refresh and try again, or contact the organizers.",
-        },
+        { error: HOUSEHOLD_ALREADY_REGISTERED_ERROR },
         { status: 400 },
       );
     }
