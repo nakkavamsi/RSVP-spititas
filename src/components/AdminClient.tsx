@@ -44,7 +44,9 @@ export function AdminClient({ adminConfigured }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [publicSiteOpen, setPublicSiteOpen] = useState(true);
+  const [publicFeedbackOpen, setPublicFeedbackOpen] = useState(true);
   const [togglingSite, setTogglingSite] = useState(false);
+  const [togglingFeedback, setTogglingFeedback] = useState(false);
   const [adminTab, setAdminTab] = useState<"rsvps" | "feedback">("rsvps");
 
   const loadSiteStatus = useCallback(async () => {
@@ -54,8 +56,12 @@ export function AdminClient({ adminConfigured }: Props) {
       return;
     }
     if (!response.ok) return;
-    const payload = (await response.json()) as { publicSiteOpen?: boolean };
+    const payload = (await response.json()) as {
+      publicSiteOpen?: boolean;
+      publicFeedbackOpen?: boolean;
+    };
     setPublicSiteOpen(payload.publicSiteOpen !== false);
+    setPublicFeedbackOpen(payload.publicFeedbackOpen !== false);
   }, []);
 
   const loadRows = useCallback(async () => {
@@ -297,12 +303,16 @@ export function AdminClient({ adminConfigured }: Props) {
       const payload = (await response.json()) as {
         error?: string;
         publicSiteOpen?: boolean;
+        publicFeedbackOpen?: boolean;
       };
       if (!response.ok) {
         setError(payload.error || "Could not update public site status.");
         return;
       }
       setPublicSiteOpen(payload.publicSiteOpen !== false);
+      if (typeof payload.publicFeedbackOpen === "boolean") {
+        setPublicFeedbackOpen(payload.publicFeedbackOpen);
+      }
       setNotice(
         payload.publicSiteOpen === false
           ? "Public RSVP form is closed. Reopen anytime from admin."
@@ -310,6 +320,45 @@ export function AdminClient({ adminConfigured }: Props) {
       );
     } finally {
       setTogglingSite(false);
+    }
+  }
+
+  async function onTogglePublicFeedback() {
+    const nextOpen = !publicFeedbackOpen;
+    const confirmLabel = nextOpen
+      ? "Reopen the public feedback form for residents?"
+      : "Close the public feedback form? Residents will see that feedback is closed, and new submissions will be blocked until you reopen it.";
+    if (!window.confirm(confirmLabel)) return;
+
+    setTogglingFeedback(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/admin/site-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publicFeedbackOpen: nextOpen }),
+      });
+      const payload = (await response.json()) as {
+        error?: string;
+        publicSiteOpen?: boolean;
+        publicFeedbackOpen?: boolean;
+      };
+      if (!response.ok) {
+        setError(payload.error || "Could not update public feedback status.");
+        return;
+      }
+      setPublicFeedbackOpen(payload.publicFeedbackOpen !== false);
+      if (typeof payload.publicSiteOpen === "boolean") {
+        setPublicSiteOpen(payload.publicSiteOpen);
+      }
+      setNotice(
+        payload.publicFeedbackOpen === false
+          ? "Public feedback form is closed. Reopen anytime from admin."
+          : "Public feedback form is open again.",
+      );
+    } finally {
+      setTogglingFeedback(false);
     }
   }
 
@@ -374,7 +423,9 @@ export function AdminClient({ adminConfigured }: Props) {
                 }${selectedCount > 0 ? ` · ${selectedCount} selected` : ""}`
               : "Event feedback · movie, vendors, averages"}
             {" · "}
-            Public form: {publicSiteOpen ? "open" : "closed"}
+            RSVP: {publicSiteOpen ? "open" : "closed"}
+            {" · "}
+            Feedback: {publicFeedbackOpen ? "open" : "closed"}
           </p>
         </div>
         <div className="admin-actions">
@@ -395,6 +446,20 @@ export function AdminClient({ adminConfigured }: Props) {
               : publicSiteOpen
                 ? "Close public RSVP"
                 : "Reopen public RSVP"}
+          </button>
+          <button
+            type="button"
+            className={
+              publicFeedbackOpen ? "ghost-btn danger-btn" : "submit-btn"
+            }
+            onClick={onTogglePublicFeedback}
+            disabled={togglingFeedback}
+          >
+            {togglingFeedback
+              ? "Updating…"
+              : publicFeedbackOpen
+                ? "Close public feedback"
+                : "Reopen public feedback"}
           </button>
           <a className="submit-btn" href="/api/admin/csv">
             Download CSV

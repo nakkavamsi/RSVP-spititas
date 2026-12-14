@@ -7,6 +7,7 @@ import {
 } from "@/lib/form-challenge";
 import { normalizeFeedbackInput } from "@/lib/feedback";
 import { listActiveVendors, saveFeedback } from "@/lib/feedback-store";
+import { isPublicFeedbackOpen } from "@/lib/site-settings";
 import { assertFeedbackAllowed } from "@/lib/submission-guards";
 
 export const runtime = "nodejs";
@@ -14,6 +15,19 @@ export const runtime = "nodejs";
 const MAX_BODY_BYTES = 16_384;
 
 export async function GET() {
+  const feedbackOpen = await isPublicFeedbackOpen();
+  if (!feedbackOpen) {
+    return NextResponse.json(
+      {
+        publicFeedbackOpen: false,
+        vendors: [],
+        formTicket: "",
+        formIssuedAt: 0,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   const vendors = await listActiveVendors();
   try {
     const jar = await cookies();
@@ -21,6 +35,7 @@ export async function GET() {
     const challenge = issueFormChallenge(existingBind);
     const response = NextResponse.json(
       {
+        publicFeedbackOpen: true,
         vendors,
         formTicket: challenge.formTicket,
         formIssuedAt: challenge.formIssuedAt,
@@ -43,13 +58,29 @@ export async function GET() {
         ? error.message
         : "Please wait a moment and refresh.";
     return NextResponse.json(
-      { vendors, formTicket: "", formIssuedAt: 0, error: message },
+      {
+        publicFeedbackOpen: true,
+        vendors,
+        formTicket: "",
+        formIssuedAt: 0,
+        error: message,
+      },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
 }
 
 export async function POST(request: Request) {
+  if (!(await isPublicFeedbackOpen())) {
+    return NextResponse.json(
+      {
+        error:
+          "Feedback is currently closed. Please check back later or contact the organizers.",
+      },
+      { status: 403 },
+    );
+  }
+
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
     return NextResponse.json({ error: "Request is too large." }, { status: 413 });

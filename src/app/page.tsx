@@ -1,11 +1,13 @@
 import { FeedbackForm } from "@/components/FeedbackForm";
 import { Snowfall } from "@/components/Snowfall";
 import { isSampleDataMode } from "@/lib/db";
+import { isPublicFeedbackOpen } from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
+export default async function HomePage() {
   const sampleMode = isSampleDataMode();
+  const publicFeedbackOpen = await isPublicFeedbackOpen();
 
   return (
     <main className="page">
@@ -20,9 +22,20 @@ export default function HomePage() {
             Winter Holiday Night · tell us how the evening went
           </p>
           <div className="cta-group">
-            <a className="ghost-btn" href="/rsvp">
-              RSVP home
-            </a>
+            {publicFeedbackOpen ? (
+              <a className="ghost-btn" href="/rsvp">
+                RSVP home
+              </a>
+            ) : (
+              <>
+                <p className="cta cta-disabled" role="status">
+                  Feedback is closed
+                </p>
+                <a className="ghost-btn" href="/rsvp">
+                  RSVP home
+                </a>
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -33,19 +46,50 @@ export default function HomePage() {
         aria-labelledby="feedback-title"
       >
         <div className="rsvp-intro">
-          <h2 id="feedback-title">Share anonymous feedback</h2>
-          <p>
-            Rate vendors, the social committee, the outdoor movie, and the
-            overall evening. Your name is not collected.
-          </p>
+          <h2 id="feedback-title">
+            {publicFeedbackOpen
+              ? "Share anonymous feedback"
+              : "Feedback is closed"}
+          </h2>
+          {publicFeedbackOpen ? (
+            <p>
+              Rate vendors, the social committee, the outdoor movie, and the
+              overall evening. Your name is not collected.
+            </p>
+          ) : (
+            <p>
+              Online feedback is offline for now. Organizers can reopen it from
+              admin anytime.
+            </p>
+          )}
           {sampleMode ? (
             <p className="sample-banner">
               Temporary sample data — Postgres is not connected in this
               environment.
             </p>
           ) : null}
+          {!publicFeedbackOpen ? (
+            <p className="sample-banner" role="status">
+              Feedback submissions are paused. Thank you for attending Winter
+              Holiday Night.
+            </p>
+          ) : null}
         </div>
-        <FeedbackForm />
+        {publicFeedbackOpen ? (
+          <FeedbackForm />
+        ) : (
+          <div className="closed-panel" role="status">
+            <p className="closed-kicker">Feedback offline</p>
+            <p>
+              We are not collecting new ratings right now. Email{" "}
+              <a href="mailto:spiritasranch.socialcommittee@gmail.com">
+                spiritasranch.socialcommittee@gmail.com
+              </a>{" "}
+              with questions, or visit the{" "}
+              <a href="/rsvp">RSVP home</a> for event details.
+            </p>
+          </div>
+        )}
       </section>
 
       <footer className="site-footer">

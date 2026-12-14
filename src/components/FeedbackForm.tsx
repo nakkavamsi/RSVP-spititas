@@ -37,6 +37,7 @@ export function FeedbackForm() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [closed, setClosed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function loadForm(): Promise<LoadState | null> {
@@ -44,11 +45,20 @@ export function FeedbackForm() {
       const response = await fetch("/api/feedback", { cache: "no-store" });
       if (!response.ok) return null;
       const payload = (await response.json()) as {
+        publicFeedbackOpen?: boolean;
         vendors?: FeedbackVendor[];
         formTicket?: string;
         formChallenge?: string;
         formIssuedAt?: number;
       };
+      if (payload.publicFeedbackOpen === false) {
+        setClosed(true);
+        setVendors([]);
+        setFormTicket("");
+        setFormIssuedAt(0);
+        return null;
+      }
+      setClosed(false);
       const nextVendors = payload.vendors ?? [];
       const ticket = String(
         payload.formTicket || payload.formChallenge || "",
@@ -224,6 +234,21 @@ export function FeedbackForm() {
         >
           Share more feedback
         </button>
+      </div>
+    );
+  }
+
+  if (closed) {
+    return (
+      <div className="closed-panel" role="status">
+        <p className="closed-kicker">Feedback offline</p>
+        <p>
+          Online feedback is closed right now. Refresh later, or email{" "}
+          <a href="mailto:spiritasranch.socialcommittee@gmail.com">
+            spiritasranch.socialcommittee@gmail.com
+          </a>{" "}
+          with questions.
+        </p>
       </div>
     );
   }

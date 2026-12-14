@@ -2,13 +2,17 @@ import Image from "next/image";
 import { RsvpForm } from "@/components/RsvpForm";
 import { Snowfall } from "@/components/Snowfall";
 import { isSampleDataMode } from "@/lib/db";
-import { isPublicSiteOpen } from "@/lib/site-settings";
+import {
+  isPublicFeedbackOpen,
+  isPublicSiteOpen,
+} from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const sampleMode = isSampleDataMode();
   const publicSiteOpen = await isPublicSiteOpen();
+  const publicFeedbackOpen = await isPublicFeedbackOpen();
 
   return (
     <main className="page">
@@ -34,15 +38,27 @@ export default async function HomePage() {
                 <a className="cta" href="#rsvp">
                   RSVP for the evening
                 </a>
-                <a className="ghost-btn hero-feedback-link" href="/">
-                  Share event feedback
-                </a>
+                {publicFeedbackOpen ? (
+                  <a className="ghost-btn hero-feedback-link" href="/">
+                    Share event feedback
+                  </a>
+                ) : (
+                  <p className="cta cta-disabled" role="status">
+                    Feedback is closed
+                  </p>
+                )}
               </>
             ) : (
               <>
-                <a className="cta" href="/">
-                  Share event feedback
-                </a>
+                {publicFeedbackOpen ? (
+                  <a className="cta" href="/">
+                    Share event feedback
+                  </a>
+                ) : (
+                  <p className="cta cta-disabled" role="status">
+                    Feedback is closed
+                  </p>
+                )}
                 <p className="cta cta-disabled" role="status">
                   Online RSVP is closed
                 </p>
@@ -64,8 +80,10 @@ export default async function HomePage() {
             </p>
           ) : (
             <p>
-              Online RSVP is offline for now. The event feedback page stays
-              open so neighbors can still share ratings and comments.
+              Online RSVP is offline for now.
+              {publicFeedbackOpen
+                ? " The event feedback page stays open so neighbors can still share ratings and comments."
+                : " Event feedback is also closed right now."}
             </p>
           )}
           {sampleMode ? (
@@ -77,7 +95,10 @@ export default async function HomePage() {
           {!publicSiteOpen ? (
             <p className="sample-banner" role="status">
               RSVP submissions are paused. Organizers can reopen RSVP from
-              admin anytime; feedback remains available.
+              admin anytime
+              {publicFeedbackOpen
+                ? "; feedback remains available."
+                : ". Feedback is also closed."}
             </p>
           ) : null}
         </div>
@@ -87,9 +108,16 @@ export default async function HomePage() {
           <div className="closed-panel" role="status">
             <p className="closed-kicker">RSVP offline</p>
             <p>
-              Please use the{" "}
-              <a href="/">event feedback page</a> to rate vendors and the
-              evening. Email{" "}
+              {publicFeedbackOpen ? (
+                <>
+                  Please use the{" "}
+                  <a href="/">event feedback page</a> to rate vendors and the
+                  evening.{" "}
+                </>
+              ) : (
+                <>Online feedback is also closed for now. </>
+              )}
+              Email{" "}
               <a href="mailto:spiritasranch.socialcommittee@gmail.com">
                 spiritasranch.socialcommittee@gmail.com
               </a>{" "}
