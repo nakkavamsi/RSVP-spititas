@@ -149,7 +149,8 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
           </li>
           <li>
             <span>
-              Event organisation &amp; Coordination by Social committee average
+              Organizing and coordinating an event as a social committee
+              average
             </span>
             <strong>
               (
@@ -265,9 +266,9 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
               <th>Submitted</th>
               <th>Overall</th>
               <th>
-                Event organisation &amp; Coordination by Social committee
+                Organizing and coordinating an event as a social committee
               </th>
-              <th>Organisation comment</th>
+              <th>Organizing comment</th>
               <th>Movie</th>
               <th>Movie comment</th>
               <th>Vendors</th>
