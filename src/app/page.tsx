@@ -35,8 +35,8 @@ export default function HomePage() {
         <div className="rsvp-intro">
           <h2 id="feedback-title">Share anonymous feedback</h2>
           <p>
-            Rate vendors, the social committee, and the overall evening. Your
-            name is not collected.
+            Rate vendors, the social committee, the outdoor movie, and the
+            overall evening. Your name is not collected.
           </p>
           {sampleMode ? (
             <p className="sample-banner">

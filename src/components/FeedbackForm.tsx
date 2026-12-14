@@ -28,6 +28,8 @@ export function FeedbackForm() {
   const [overallRating, setOverallRating] = useState("");
   const [committeeRating, setCommitteeRating] = useState("");
   const [committeeComment, setCommitteeComment] = useState("");
+  const [movieRating, setMovieRating] = useState("");
+  const [movieComment, setMovieComment] = useState("");
   const [generalComments, setGeneralComments] = useState("");
   const [website, setWebsite] = useState("");
   const [formTicket, setFormTicket] = useState("");
@@ -97,6 +99,9 @@ export function FeedbackForm() {
     if (committeeRating === "") {
       reasons.push("Choose a social committee rating (1–5).");
     }
+    if (movieRating === "") {
+      reasons.push("Choose an outdoor movie rating (1–5).");
+    }
     for (const vendor of vendors) {
       if ((vendorDrafts[String(vendor.id)]?.rating ?? "") === "") {
         reasons.push(`Rate ${vendor.name}.`);
@@ -111,6 +116,7 @@ export function FeedbackForm() {
   }, [
     overallRating,
     committeeRating,
+    movieRating,
     vendors,
     vendorDrafts,
     formTicket,
@@ -164,6 +170,8 @@ export function FeedbackForm() {
           overallRating: Number(overallRating),
           committeeRating: Number(committeeRating),
           committeeComment,
+          movieRating: Number(movieRating),
+          movieComment,
           generalComments,
           website,
           formTicket: ticket,
@@ -185,6 +193,8 @@ export function FeedbackForm() {
       setOverallRating("");
       setCommitteeRating("");
       setCommitteeComment("");
+      setMovieRating("");
+      setMovieComment("");
       setGeneralComments("");
       setWebsite("");
       setFormTicket("");
@@ -289,6 +299,44 @@ export function FeedbackForm() {
             value={committeeComment}
             onChange={(e) => setCommitteeComment(e.target.value)}
             placeholder="What went well? What could improve?"
+          />
+        </div>
+      </fieldset>
+
+      <fieldset className="feedback-block">
+        <legend>
+          Outdoor movie · The Polar Express{" "}
+          <span className="req" aria-hidden="true">
+            *
+          </span>
+        </legend>
+        <div
+          className="rating-row"
+          role="radiogroup"
+          aria-label="Outdoor movie rating"
+        >
+          {RATING_OPTIONS.map((value) => (
+            <label key={`movie-${value}`} className="rating-choice">
+              <input
+                type="radio"
+                name="movieRating"
+                value={value}
+                checked={movieRating === String(value)}
+                onChange={() => setMovieRating(String(value))}
+              />
+              <span>{value}</span>
+            </label>
+          ))}
+        </div>
+        <div className="field">
+          <label htmlFor="movieComment">Movie comment (optional)</label>
+          <textarea
+            id="movieComment"
+            rows={3}
+            maxLength={1000}
+            value={movieComment}
+            onChange={(e) => setMovieComment(e.target.value)}
+            placeholder="Sound, seating, atmosphere, or anything about the movie"
           />
         </div>
       </fieldset>

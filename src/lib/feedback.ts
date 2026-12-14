@@ -16,6 +16,8 @@ export type FeedbackSubmission = {
   overallRating: number;
   committeeRating: number;
   committeeComment: string;
+  movieRating: number;
+  movieComment: string;
   generalComments: string;
   vendors: VendorFeedbackInput[];
 };
@@ -25,6 +27,8 @@ export type FeedbackRow = {
   overall_rating: number;
   committee_rating: number;
   committee_comment: string | null;
+  movie_rating: number | null;
+  movie_comment: string | null;
   general_comments: string | null;
   created_at: string | Date;
   vendors: Array<{
@@ -39,6 +43,7 @@ export type FeedbackSummary = {
   responseCount: number;
   overallAverage: number | null;
   committeeAverage: number | null;
+  movieAverage: number | null;
   vendors: Array<{
     vendorId: number | null;
     vendorName: string;
@@ -80,7 +85,16 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
     };
   }
 
+  const movieRating = asWholeRating(body.movieRating);
+  if (movieRating === null) {
+    return {
+      ok: false,
+      error: "Please rate the outdoor movie from 1 to 5.",
+    };
+  }
+
   const committeeComment = asComment(body.committeeComment);
+  const movieComment = asComment(body.movieComment);
   const generalComments = asComment(body.generalComments);
 
   const vendorsRaw = body.vendors;
@@ -129,6 +143,8 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
       overallRating,
       committeeRating,
       committeeComment,
+      movieRating,
+      movieComment,
       generalComments,
       vendors,
     },
@@ -165,6 +181,8 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
     "overall_rating",
     "committee_rating",
     "committee_comment",
+    "movie_rating",
+    "movie_comment",
     "general_comments",
     "vendor_name",
     "vendor_rating",
@@ -184,6 +202,8 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
           row.overall_rating,
           row.committee_rating,
           row.committee_comment ?? "",
+          row.movie_rating ?? "",
+          row.movie_comment ?? "",
           row.general_comments ?? "",
           "",
           "",
@@ -202,6 +222,8 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
           row.overall_rating,
           row.committee_rating,
           row.committee_comment ?? "",
+          row.movie_rating ?? "",
+          row.movie_comment ?? "",
           row.general_comments ?? "",
           vendor.vendor_name,
           vendor.rating,

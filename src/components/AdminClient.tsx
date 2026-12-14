@@ -372,7 +372,7 @@ export function AdminClient({ adminConfigured }: Props) {
                     ? ` · showing ${visibleRows.length} match${visibleRows.length === 1 ? "" : "es"}`
                     : ""
                 }${selectedCount > 0 ? ` · ${selectedCount} selected` : ""}`
-              : "Event feedback · vendor ratings · averages"}
+              : "Event feedback · movie, vendors, averages"}
             {" · "}
             Public form: {publicSiteOpen ? "open" : "closed"}
           </p>

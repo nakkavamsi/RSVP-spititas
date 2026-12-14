@@ -145,6 +145,12 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
               )
             </strong>
           </li>
+          <li>
+            <span>Outdoor movie average</span>
+            <strong>
+              ({summary?.movieAverage == null ? "—" : summary.movieAverage})
+            </strong>
+          </li>
           {(summary?.vendors ?? []).map((vendor) => (
             <li key={`${vendor.vendorId}-${vendor.vendorName}`}>
               <span>{vendor.vendorName}</span>
@@ -246,6 +252,8 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
               <th>Overall</th>
               <th>Committee</th>
               <th>Committee comment</th>
+              <th>Movie</th>
+              <th>Movie comment</th>
               <th>Vendors</th>
               <th>General comments</th>
             </tr>
@@ -253,7 +261,7 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6}>No feedback yet.</td>
+                <td colSpan={8}>No feedback yet.</td>
               </tr>
             ) : (
               rows.map((row) => (
@@ -266,6 +274,8 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
                   <td>{row.overall_rating}</td>
                   <td>{row.committee_rating}</td>
                   <td>{row.committee_comment || "—"}</td>
+                  <td>{row.movie_rating == null ? "—" : row.movie_rating}</td>
+                  <td>{row.movie_comment || "—"}</td>
                   <td>
                     <ul className="feedback-vendor-cell">
                       {row.vendors.map((vendor, index) => (
