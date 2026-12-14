@@ -877,6 +877,13 @@ input[type="checkbox"]:focus {
   color: var(--gold-bright);
 }
 
+.rating-choice-na {
+  min-width: auto;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
 .vendor-feedback-list {
   display: grid;
   gap: 0.9rem;

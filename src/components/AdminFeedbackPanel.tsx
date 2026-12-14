@@ -1,10 +1,11 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import type {
-  FeedbackRow,
-  FeedbackSummary,
-  FeedbackVendor,
+import {
+  formatRatingOrNa,
+  type FeedbackRow,
+  type FeedbackSummary,
+  type FeedbackVendor,
 } from "@/lib/feedback";
 
 type Props = {
@@ -130,13 +131,26 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
             <strong>({summary?.responseCount ?? 0})</strong>
           </li>
           <li>
+            <span>Future event ideas shared</span>
+            <strong>
+              (
+              {
+                rows.filter((row) => Boolean(row.future_event_ideas?.trim()))
+                  .length
+              }
+              )
+            </strong>
+          </li>
+          <li>
             <span>Overall event average</span>
             <strong>
               ({summary?.overallAverage == null ? "—" : summary.overallAverage})
             </strong>
           </li>
           <li>
-            <span>Social committee average</span>
+            <span>
+              Event organisation &amp; Coordination by Social committee average
+            </span>
             <strong>
               (
               {summary?.committeeAverage == null
@@ -250,18 +264,21 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
             <tr>
               <th>Submitted</th>
               <th>Overall</th>
-              <th>Committee</th>
-              <th>Committee comment</th>
+              <th>
+                Event organisation &amp; Coordination by Social committee
+              </th>
+              <th>Organisation comment</th>
               <th>Movie</th>
               <th>Movie comment</th>
               <th>Vendors</th>
               <th>General comments</th>
+              <th>Future event ideas</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={8}>No feedback yet.</td>
+                <td colSpan={9}>No feedback yet.</td>
               </tr>
             ) : (
               rows.map((row) => (
@@ -274,14 +291,15 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
                   <td>{row.overall_rating}</td>
                   <td>{row.committee_rating}</td>
                   <td>{row.committee_comment || "—"}</td>
-                  <td>{row.movie_rating == null ? "—" : row.movie_rating}</td>
+                  <td>{formatRatingOrNa(row.movie_rating)}</td>
                   <td>{row.movie_comment || "—"}</td>
                   <td>
                     <ul className="feedback-vendor-cell">
                       {row.vendors.map((vendor, index) => (
                         <li key={`${row.id}-${index}`}>
                           <strong>
-                            {vendor.vendor_name}: {vendor.rating}
+                            {vendor.vendor_name}:{" "}
+                            {formatRatingOrNa(vendor.rating)}
                           </strong>
                           {vendor.comment ? ` — ${vendor.comment}` : ""}
                         </li>
@@ -289,12 +307,31 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
                     </ul>
                   </td>
                   <td>{row.general_comments || "—"}</td>
+                  <td>{row.future_event_ideas || "—"}</td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      {rows.some((row) => Boolean(row.future_event_ideas?.trim())) ? (
+        <section
+          className="admin-meal-summary"
+          aria-label="Future event ideas"
+        >
+          <h2>Future event ideas</h2>
+          <ul className="admin-meal-value-list">
+            {rows
+              .filter((row) => Boolean(row.future_event_ideas?.trim()))
+              .map((row) => (
+                <li key={`future-${row.id}`}>
+                  <span>{row.future_event_ideas}</span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

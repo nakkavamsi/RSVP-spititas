@@ -1,7 +1,10 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import type { FeedbackVendor } from "@/lib/feedback";
+import {
+  RATING_NA_VALUE,
+  type FeedbackVendor,
+} from "@/lib/feedback";
 
 type VendorDraft = {
   rating: string;
@@ -31,6 +34,7 @@ export function FeedbackForm() {
   const [movieRating, setMovieRating] = useState("");
   const [movieComment, setMovieComment] = useState("");
   const [generalComments, setGeneralComments] = useState("");
+  const [futureEventIdeas, setFutureEventIdeas] = useState("");
   const [website, setWebsite] = useState("");
   const [formTicket, setFormTicket] = useState("");
   const [formIssuedAt, setFormIssuedAt] = useState(0);
@@ -107,14 +111,18 @@ export function FeedbackForm() {
       reasons.push("Choose an overall event rating (1–5).");
     }
     if (committeeRating === "") {
-      reasons.push("Choose a social committee rating (1–5).");
+      reasons.push(
+        "Choose an Event organisation & Coordination by Social committee rating (1–5).",
+      );
     }
     if (movieRating === "") {
-      reasons.push("Choose an outdoor movie rating (1–5).");
+      reasons.push(
+        "Choose an outdoor movie rating (1–5) or Didn’t visit / N/A.",
+      );
     }
     for (const vendor of vendors) {
       if ((vendorDrafts[String(vendor.id)]?.rating ?? "") === "") {
-        reasons.push(`Rate ${vendor.name}.`);
+        reasons.push(`Rate ${vendor.name} (1–5 or Didn’t visit / N/A).`);
       }
     }
     if (!formTicket || !formIssuedAt) {
@@ -180,17 +188,25 @@ export function FeedbackForm() {
           overallRating: Number(overallRating),
           committeeRating: Number(committeeRating),
           committeeComment,
-          movieRating: Number(movieRating),
+          movieRating:
+            movieRating === RATING_NA_VALUE ? RATING_NA_VALUE : Number(movieRating),
           movieComment,
           generalComments,
+          futureEventIdeas,
           website,
           formTicket: ticket,
           formIssuedAt: issuedAt,
-          vendors: vendors.map((vendor) => ({
-            vendorId: vendor.id,
-            rating: Number(vendorDrafts[String(vendor.id)]?.rating || 0),
-            comment: vendorDrafts[String(vendor.id)]?.comment || "",
-          })),
+          vendors: vendors.map((vendor) => {
+            const draftRating = vendorDrafts[String(vendor.id)]?.rating || "";
+            return {
+              vendorId: vendor.id,
+              rating:
+                draftRating === RATING_NA_VALUE
+                  ? RATING_NA_VALUE
+                  : Number(draftRating),
+              comment: vendorDrafts[String(vendor.id)]?.comment || "",
+            };
+          }),
         }),
       });
       const payload = (await response.json()) as { error?: string };
@@ -206,6 +222,7 @@ export function FeedbackForm() {
       setMovieRating("");
       setMovieComment("");
       setGeneralComments("");
+      setFutureEventIdeas("");
       setWebsite("");
       setFormTicket("");
       setFormIssuedAt(0);
@@ -256,8 +273,10 @@ export function FeedbackForm() {
   return (
     <form className="rsvp-form feedback-form reveal" onSubmit={onSubmit}>
       <p className="hint">
-        Anonymous feedback for neighbors, vendors, and the social committee.
-        Ratings are whole numbers from 1 (needs work) to 5 (loved it).
+        Anonymous feedback for neighbors, vendors, and Event organisation
+        &amp; Coordination by Social committee. Ratings are whole numbers from
+        1 (needs work) to 5 (loved it). For the outdoor movie and vendors, choose
+        Didn’t visit / N/A if you skipped that part.
       </p>
 
       {loading ? <p className="hint">Loading vendors…</p> : null}
@@ -292,7 +311,7 @@ export function FeedbackForm() {
 
       <fieldset className="feedback-block">
         <legend>
-          Social committee{" "}
+          Event organisation &amp; Coordination by Social committee{" "}
           <span className="req" aria-hidden="true">
             *
           </span>
@@ -300,7 +319,7 @@ export function FeedbackForm() {
         <div
           className="rating-row"
           role="radiogroup"
-          aria-label="Social committee rating"
+          aria-label="Event organisation and Coordination by Social committee rating"
         >
           {RATING_OPTIONS.map((value) => (
             <label key={`committee-${value}`} className="rating-choice">
@@ -316,7 +335,9 @@ export function FeedbackForm() {
           ))}
         </div>
         <div className="field">
-          <label htmlFor="committeeComment">Committee comment (optional)</label>
+          <label htmlFor="committeeComment">
+            Event organisation comment (optional)
+          </label>
           <textarea
             id="committeeComment"
             rows={3}
@@ -352,6 +373,16 @@ export function FeedbackForm() {
               <span>{value}</span>
             </label>
           ))}
+          <label className="rating-choice rating-choice-na">
+            <input
+              type="radio"
+              name="movieRating"
+              value={RATING_NA_VALUE}
+              checked={movieRating === RATING_NA_VALUE}
+              onChange={() => setMovieRating(RATING_NA_VALUE)}
+            />
+            <span>Didn’t visit / N/A</span>
+          </label>
         </div>
         <div className="field">
           <label htmlFor="movieComment">Movie comment (optional)</label>
@@ -373,7 +404,9 @@ export function FeedbackForm() {
             *
           </span>
         </legend>
-        <p className="hint">Rate each vendor. Comments are optional.</p>
+        <p className="hint">
+          Rate each vendor, or choose Didn’t visit / N/A. Comments are optional.
+        </p>
         <div className="vendor-feedback-list">
           {vendors.map((vendor) => {
             const draft = vendorDrafts[String(vendor.id)] ?? emptyVendorDraft();
@@ -402,6 +435,18 @@ export function FeedbackForm() {
                       <span>{value}</span>
                     </label>
                   ))}
+                  <label className="rating-choice rating-choice-na">
+                    <input
+                      type="radio"
+                      name={`vendor-${vendor.id}`}
+                      value={RATING_NA_VALUE}
+                      checked={draft.rating === RATING_NA_VALUE}
+                      onChange={() =>
+                        updateVendor(vendor.id, "rating", RATING_NA_VALUE)
+                      }
+                    />
+                    <span>Didn’t visit / N/A</span>
+                  </label>
                 </div>
                 <div className="field">
                   <label htmlFor={`vendor-comment-${vendor.id}`}>
@@ -433,6 +478,20 @@ export function FeedbackForm() {
           value={generalComments}
           onChange={(e) => setGeneralComments(e.target.value)}
           placeholder="Anything else about the evening?"
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="futureEventIdeas">
+          What types of events would you like to see in the future? (optional)
+        </label>
+        <textarea
+          id="futureEventIdeas"
+          rows={4}
+          maxLength={1000}
+          value={futureEventIdeas}
+          onChange={(e) => setFutureEventIdeas(e.target.value)}
+          placeholder="Movie nights, potlucks, kids activities, holiday markets…"
         />
       </div>
 

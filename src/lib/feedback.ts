@@ -8,7 +8,8 @@ export type FeedbackVendor = {
 
 export type VendorFeedbackInput = {
   vendorId: number;
-  rating: number;
+  /** null means Didn’t visit / N/A */
+  rating: number | null;
   comment: string;
 };
 
@@ -16,9 +17,11 @@ export type FeedbackSubmission = {
   overallRating: number;
   committeeRating: number;
   committeeComment: string;
-  movieRating: number;
+  /** null means Didn’t visit / N/A */
+  movieRating: number | null;
   movieComment: string;
   generalComments: string;
+  futureEventIdeas: string;
   vendors: VendorFeedbackInput[];
 };
 
@@ -30,14 +33,33 @@ export type FeedbackRow = {
   movie_rating: number | null;
   movie_comment: string | null;
   general_comments: string | null;
+  future_event_ideas: string | null;
   created_at: string | Date;
   vendors: Array<{
     vendor_id: number | null;
     vendor_name: string;
-    rating: number;
+    rating: number | null;
     comment: string | null;
   }>;
 };
+
+export const RATING_NA_VALUE = "na";
+
+function isNaRatingChoice(value: unknown): boolean {
+  const raw = String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, " ");
+  return (
+    raw === "na" ||
+    raw === "n/a" ||
+    raw === "none" ||
+    raw === "skip" ||
+    raw === "didnt visit" ||
+    raw === "didn't visit" ||
+    raw === "did not visit"
+  );
+}
 
 export type FeedbackSummary = {
   responseCount: number;
@@ -62,8 +84,25 @@ function asWholeRating(value: unknown): number | null {
   return n;
 }
 
+/** 1–5, or null for an explicit Didn’t visit / N/A choice. */
+function asOptionalActivityRating(
+  value: unknown,
+): { ok: true; rating: number | null } | { ok: false } {
+  if (isNaRatingChoice(value)) {
+    return { ok: true, rating: null };
+  }
+  const rating = asWholeRating(value);
+  if (rating === null) return { ok: false };
+  return { ok: true, rating };
+}
+
 function asComment(value: unknown): string {
   return String(value ?? "").trim().slice(0, MAX_COMMENT);
+}
+
+export function formatRatingOrNa(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "Didn't visit / N/A";
+  return String(value);
 }
 
 export function normalizeFeedbackInput(body: Record<string, unknown>):
@@ -81,27 +120,34 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
   if (committeeRating === null) {
     return {
       ok: false,
-      error: "Please rate the social committee from 1 to 5.",
+      error:
+        "Please rate Event organisation & Coordination by Social committee from 1 to 5.",
     };
   }
 
-  const movieRating = asWholeRating(body.movieRating);
-  if (movieRating === null) {
+  const movieParsed = asOptionalActivityRating(body.movieRating);
+  if (!movieParsed.ok) {
     return {
       ok: false,
-      error: "Please rate the outdoor movie from 1 to 5.",
+      error:
+        "Please rate the outdoor movie from 1 to 5, or choose Didn’t visit / N/A.",
     };
   }
+  const movieRating = movieParsed.rating;
 
   const committeeComment = asComment(body.committeeComment);
   const movieComment = asComment(body.movieComment);
   const generalComments = asComment(body.generalComments);
+  const futureEventIdeas = asComment(
+    body.futureEventIdeas ?? body.future_event_ideas,
+  );
 
   const vendorsRaw = body.vendors;
   if (!Array.isArray(vendorsRaw) || vendorsRaw.length === 0) {
     return {
       ok: false,
-      error: "Please rate each vendor from 1 to 5.",
+      error:
+        "Please rate each vendor from 1 to 5, or choose Didn’t visit / N/A.",
     };
   }
 
@@ -122,17 +168,18 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
     }
     seen.add(vendorId);
 
-    const rating = asWholeRating(row.rating);
-    if (rating === null) {
+    const ratingParsed = asOptionalActivityRating(row.rating);
+    if (!ratingParsed.ok) {
       return {
         ok: false,
-        error: "Please give each vendor a whole-number rating from 1 to 5.",
+        error:
+          "Please give each vendor a rating from 1 to 5, or Didn’t visit / N/A.",
       };
     }
 
     vendors.push({
       vendorId,
-      rating,
+      rating: ratingParsed.rating,
       comment: asComment(row.comment),
     });
   }
@@ -146,6 +193,7 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
       movieRating,
       movieComment,
       generalComments,
+      futureEventIdeas,
       vendors,
     },
   };
@@ -184,6 +232,7 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
     "movie_rating",
     "movie_comment",
     "general_comments",
+    "future_event_ideas",
     "vendor_name",
     "vendor_rating",
     "vendor_comment",
@@ -202,9 +251,10 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
           row.overall_rating,
           row.committee_rating,
           row.committee_comment ?? "",
-          row.movie_rating ?? "",
+          row.movie_rating ?? "N/A",
           row.movie_comment ?? "",
           row.general_comments ?? "",
+          row.future_event_ideas ?? "",
           "",
           "",
           "",
@@ -222,11 +272,12 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
           row.overall_rating,
           row.committee_rating,
           row.committee_comment ?? "",
-          row.movie_rating ?? "",
+          row.movie_rating ?? "N/A",
           row.movie_comment ?? "",
           row.general_comments ?? "",
+          row.future_event_ideas ?? "",
           vendor.vendor_name,
-          vendor.rating,
+          vendor.rating ?? "N/A",
           vendor.comment ?? "",
         ]
           .map(escape)
