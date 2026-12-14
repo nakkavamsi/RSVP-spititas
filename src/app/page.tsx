@@ -30,17 +30,24 @@ export default async function HomePage() {
           </p>
           <div className="cta-group">
             {publicSiteOpen ? (
-              <a className="cta" href="#rsvp">
-                RSVP for the evening
-              </a>
+              <>
+                <a className="cta" href="#rsvp">
+                  RSVP for the evening
+                </a>
+                <a className="ghost-btn hero-feedback-link" href="/feedback">
+                  Share event feedback
+                </a>
+              </>
             ) : (
-              <p className="cta cta-disabled" role="status">
-                Online RSVP is closed
-              </p>
+              <>
+                <a className="cta" href="/feedback">
+                  Share event feedback
+                </a>
+                <p className="cta cta-disabled" role="status">
+                  Online RSVP is closed
+                </p>
+              </>
             )}
-            <a className="ghost-btn hero-feedback-link" href="/feedback">
-              Share event feedback
-            </a>
           </div>
         </div>
       </section>
@@ -57,8 +64,8 @@ export default async function HomePage() {
             </p>
           ) : (
             <p>
-              The public RSVP form is temporarily closed by the organizers.
-              You can still reach the social committee if you need help.
+              Online RSVP is offline for now. The event feedback page stays
+              open so neighbors can still share ratings and comments.
             </p>
           )}
           {sampleMode ? (
@@ -69,8 +76,8 @@ export default async function HomePage() {
           ) : null}
           {!publicSiteOpen ? (
             <p className="sample-banner" role="status">
-              Online submissions are paused. Organizers can reopen the form from
-              the admin page anytime.
+              RSVP submissions are paused. Organizers can reopen RSVP from
+              admin anytime; feedback remains available.
             </p>
           ) : null}
         </div>
@@ -78,13 +85,15 @@ export default async function HomePage() {
           <RsvpForm />
         ) : (
           <div className="closed-panel" role="status">
-            <p className="closed-kicker">Public form offline</p>
+            <p className="closed-kicker">RSVP offline</p>
             <p>
-              Email{" "}
+              Please use the{" "}
+              <a href="/feedback">event feedback page</a> to rate vendors and
+              the evening. Email{" "}
               <a href="mailto:spiritasranch.socialcommittee@gmail.com">
                 spiritasranch.socialcommittee@gmail.com
               </a>{" "}
-              with questions about the Winter Holiday Night.
+              with other questions.
             </p>
           </div>
         )}
