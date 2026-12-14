@@ -31,6 +31,7 @@ export function FeedbackForm() {
   const [movieRating, setMovieRating] = useState("");
   const [movieComment, setMovieComment] = useState("");
   const [generalComments, setGeneralComments] = useState("");
+  const [futureEventIdeas, setFutureEventIdeas] = useState("");
   const [website, setWebsite] = useState("");
   const [formTicket, setFormTicket] = useState("");
   const [formIssuedAt, setFormIssuedAt] = useState(0);
@@ -185,6 +186,7 @@ export function FeedbackForm() {
           movieRating: Number(movieRating),
           movieComment,
           generalComments,
+          futureEventIdeas,
           website,
           formTicket: ticket,
           formIssuedAt: issuedAt,
@@ -208,6 +210,7 @@ export function FeedbackForm() {
       setMovieRating("");
       setMovieComment("");
       setGeneralComments("");
+      setFutureEventIdeas("");
       setWebsite("");
       setFormTicket("");
       setFormIssuedAt(0);
@@ -438,6 +441,20 @@ export function FeedbackForm() {
           value={generalComments}
           onChange={(e) => setGeneralComments(e.target.value)}
           placeholder="Anything else about the evening?"
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="futureEventIdeas">
+          What types of events would you like to see in the future? (optional)
+        </label>
+        <textarea
+          id="futureEventIdeas"
+          rows={4}
+          maxLength={1000}
+          value={futureEventIdeas}
+          onChange={(e) => setFutureEventIdeas(e.target.value)}
+          placeholder="Movie nights, potlucks, kids activities, holiday markets…"
         />
       </div>
 

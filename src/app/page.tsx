@@ -54,8 +54,8 @@ export default async function HomePage() {
           {publicFeedbackOpen ? (
             <p>
               Rate vendors, Event organisation &amp; Coordination by Social
-              committee, the outdoor movie, and the overall evening. Your name
-              is not collected.
+              committee, the outdoor movie, and the overall evening — and tell
+              us what events you&apos;d like next. Your name is not collected.
             </p>
           ) : (
             <p>

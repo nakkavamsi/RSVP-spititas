@@ -19,6 +19,7 @@ export type FeedbackSubmission = {
   movieRating: number;
   movieComment: string;
   generalComments: string;
+  futureEventIdeas: string;
   vendors: VendorFeedbackInput[];
 };
 
@@ -30,6 +31,7 @@ export type FeedbackRow = {
   movie_rating: number | null;
   movie_comment: string | null;
   general_comments: string | null;
+  future_event_ideas: string | null;
   created_at: string | Date;
   vendors: Array<{
     vendor_id: number | null;
@@ -97,6 +99,9 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
   const committeeComment = asComment(body.committeeComment);
   const movieComment = asComment(body.movieComment);
   const generalComments = asComment(body.generalComments);
+  const futureEventIdeas = asComment(
+    body.futureEventIdeas ?? body.future_event_ideas,
+  );
 
   const vendorsRaw = body.vendors;
   if (!Array.isArray(vendorsRaw) || vendorsRaw.length === 0) {
@@ -147,6 +152,7 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
       movieRating,
       movieComment,
       generalComments,
+      futureEventIdeas,
       vendors,
     },
   };
@@ -185,6 +191,7 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
     "movie_rating",
     "movie_comment",
     "general_comments",
+    "future_event_ideas",
     "vendor_name",
     "vendor_rating",
     "vendor_comment",
@@ -206,6 +213,7 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
           row.movie_rating ?? "",
           row.movie_comment ?? "",
           row.general_comments ?? "",
+          row.future_event_ideas ?? "",
           "",
           "",
           "",
@@ -226,6 +234,7 @@ export function toFeedbackCsv(rows: FeedbackRow[]): string {
           row.movie_rating ?? "",
           row.movie_comment ?? "",
           row.general_comments ?? "",
+          row.future_event_ideas ?? "",
           vendor.vendor_name,
           vendor.rating,
           vendor.comment ?? "",

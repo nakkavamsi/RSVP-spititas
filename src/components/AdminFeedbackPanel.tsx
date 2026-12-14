@@ -130,6 +130,17 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
             <strong>({summary?.responseCount ?? 0})</strong>
           </li>
           <li>
+            <span>Future event ideas shared</span>
+            <strong>
+              (
+              {
+                rows.filter((row) => Boolean(row.future_event_ideas?.trim()))
+                  .length
+              }
+              )
+            </strong>
+          </li>
+          <li>
             <span>Overall event average</span>
             <strong>
               ({summary?.overallAverage == null ? "—" : summary.overallAverage})
@@ -260,12 +271,13 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
               <th>Movie comment</th>
               <th>Vendors</th>
               <th>General comments</th>
+              <th>Future event ideas</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={8}>No feedback yet.</td>
+                <td colSpan={9}>No feedback yet.</td>
               </tr>
             ) : (
               rows.map((row) => (
@@ -293,12 +305,31 @@ export function AdminFeedbackPanel({ onUnauthorized }: Props) {
                     </ul>
                   </td>
                   <td>{row.general_comments || "—"}</td>
+                  <td>{row.future_event_ideas || "—"}</td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      {rows.some((row) => Boolean(row.future_event_ideas?.trim())) ? (
+        <section
+          className="admin-meal-summary"
+          aria-label="Future event ideas"
+        >
+          <h2>Future event ideas</h2>
+          <ul className="admin-meal-value-list">
+            {rows
+              .filter((row) => Boolean(row.future_event_ideas?.trim()))
+              .map((row) => (
+                <li key={`future-${row.id}`}>
+                  <span>{row.future_event_ideas}</span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

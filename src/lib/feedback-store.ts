@@ -117,8 +117,8 @@ export async function saveFeedback(
   const inserted = await sql<{ id: number | string }>(
     `insert into event_feedback (
        overall_rating, committee_rating, committee_comment,
-       movie_rating, movie_comment, general_comments
-     ) values ($1, $2, $3, $4, $5, $6)
+       movie_rating, movie_comment, general_comments, future_event_ideas
+     ) values ($1, $2, $3, $4, $5, $6, $7)
      returning id`,
     [
       data.overallRating,
@@ -127,6 +127,7 @@ export async function saveFeedback(
       data.movieRating,
       data.movieComment || null,
       data.generalComments || null,
+      data.futureEventIdeas || null,
     ],
   );
   const feedbackId = Number(inserted[0]?.id);
@@ -161,6 +162,7 @@ type FeedbackHeadRow = {
   movie_rating: number | string | null;
   movie_comment: string | null;
   general_comments: string | null;
+  future_event_ideas: string | null;
   created_at: string | Date;
 };
 
@@ -175,7 +177,8 @@ type FeedbackVendorRow = {
 export async function listFeedbackRows(): Promise<FeedbackRow[]> {
   const heads = await sql<FeedbackHeadRow>(
     `select id, overall_rating, committee_rating, committee_comment,
-            movie_rating, movie_comment, general_comments, created_at
+            movie_rating, movie_comment, general_comments,
+            future_event_ideas, created_at
      from event_feedback
      order by created_at desc`,
   );
@@ -210,6 +213,7 @@ export async function listFeedbackRows(): Promise<FeedbackRow[]> {
         : Number(row.movie_rating),
     movie_comment: row.movie_comment,
     general_comments: row.general_comments,
+    future_event_ideas: row.future_event_ideas,
     created_at: row.created_at,
     vendors: byFeedback.get(String(row.id)) ?? [],
   }));
