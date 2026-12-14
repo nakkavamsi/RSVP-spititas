@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin";
-import { getSiteStatus, setPublicSiteOpen } from "@/lib/site-settings";
+import {
+  getSiteStatus,
+  setPublicFeedbackOpen,
+  setPublicSiteOpen,
+} from "@/lib/site-settings";
 
 export const runtime = "nodejs";
 
@@ -24,22 +28,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const open =
-    body &&
-    typeof body === "object" &&
-    "publicSiteOpen" in body &&
-    typeof (body as { publicSiteOpen: unknown }).publicSiteOpen === "boolean"
-      ? (body as { publicSiteOpen: boolean }).publicSiteOpen
-      : null;
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
 
-  if (open === null) {
+  const record = body as Record<string, unknown>;
+  const hasSite = typeof record.publicSiteOpen === "boolean";
+  const hasFeedback = typeof record.publicFeedbackOpen === "boolean";
+
+  if (!hasSite && !hasFeedback) {
     return NextResponse.json(
-      { error: "Send { publicSiteOpen: true | false }." },
+      {
+        error:
+          "Send { publicSiteOpen: true | false } and/or { publicFeedbackOpen: true | false }.",
+      },
       { status: 400 },
     );
   }
 
-  const status = await setPublicSiteOpen(open);
+  let status = await getSiteStatus();
+  if (hasSite) {
+    status = await setPublicSiteOpen(record.publicSiteOpen as boolean);
+  }
+  if (hasFeedback) {
+    status = await setPublicFeedbackOpen(record.publicFeedbackOpen as boolean);
+  }
+
   return NextResponse.json({
     ok: true,
     ...status,
