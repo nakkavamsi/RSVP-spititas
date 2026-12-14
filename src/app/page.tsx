@@ -53,7 +53,7 @@ export default async function HomePage() {
           </h2>
           {publicFeedbackOpen ? (
             <p>
-              Rate vendors, Event organisation &amp; Coordination by Social
+              Rate vendors, organizing and coordinating an event as a social
               committee, the outdoor movie, and the overall evening — and tell
               us what events you&apos;d like next. Your name is not collected.
             </p>

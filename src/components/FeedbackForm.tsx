@@ -117,7 +117,7 @@ export function FeedbackForm() {
     }
     if (committeeRating === "") {
       reasons.push(
-        "Choose an Event organisation & Coordination by Social committee rating (1–5).",
+        "Choose an Organizing and coordinating an event as a social committee rating (1–5).",
       );
     }
     if (movieRating === "") {
@@ -278,10 +278,10 @@ export function FeedbackForm() {
   return (
     <form className="rsvp-form feedback-form reveal" onSubmit={onSubmit}>
       <p className="hint">
-        Anonymous feedback for neighbors, vendors, and Event organisation
-        &amp; Coordination by Social committee. Ratings are whole numbers from
-        1 (needs work) to 5 (loved it). For the outdoor movie and vendors, choose
-        Didn’t visit / N/A if you skipped that part.
+        Anonymous feedback for neighbors, vendors, and organizing and
+        coordinating an event as a social committee. Ratings are whole numbers
+        from 1 (needs work) to 5 (loved it). For the outdoor movie and vendors,
+        choose Didn’t visit / N/A if you skipped that part.
       </p>
 
       {loading ? <p className="hint">Loading vendors…</p> : null}
@@ -316,7 +316,7 @@ export function FeedbackForm() {
 
       <fieldset className="feedback-block">
         <legend>
-          Event organisation &amp; Coordination by Social committee{" "}
+          Organizing and coordinating an event as a social committee{" "}
           <span className="req" aria-hidden="true">
             *
           </span>
@@ -324,7 +324,7 @@ export function FeedbackForm() {
         <div
           className="rating-row"
           role="radiogroup"
-          aria-label="Event organisation and Coordination by Social committee rating"
+          aria-label="Organizing and coordinating an event as a social committee rating"
         >
           {RATING_OPTIONS.map((value) => (
             <label key={`committee-${value}`} className="rating-choice">
@@ -341,7 +341,7 @@ export function FeedbackForm() {
         </div>
         <div className="field">
           <label htmlFor="committeeComment">
-            Event organisation comment (optional)
+            Organizing comment (optional)
           </label>
           <textarea
             id="committeeComment"

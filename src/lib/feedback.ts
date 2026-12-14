@@ -121,7 +121,7 @@ export function normalizeFeedbackInput(body: Record<string, unknown>):
     return {
       ok: false,
       error:
-        "Please rate Event organisation & Coordination by Social committee from 1 to 5.",
+        "Please rate Organizing and coordinating an event as a social committee from 1 to 5.",
     };
   }
 
